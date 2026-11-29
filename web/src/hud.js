@@ -9,9 +9,10 @@
 //   show(on)                  the HUD on (a match) or off (the menu)
 //   start(game)               a new match: build the players box
 //   update(game)              each frame of a match
-//   banner(text, sub, ms)     the big line in the middle (also handed to
+//   banner(text, sub, ms, compact)  the big line in the middle (also handed to
 //                             strike.js, bossui.js, modsui.js, review.js)
-//   roundStart(game, round)   the round's banner (a twist holds the turn banner back)
+//   roundStart(game, round)   the round's banner (a twist holds the turn banner back); a run's fight
+//                             adds its run line (runLine, set by main.js) and is compact
 //   turn(p, { plan, coach })  the turn's banner, once the round's has been read
 //   holdLeft()                ms until a held banner lets the next one show
 //   note(text, ms)            a short line on the card (driving, jets)
@@ -51,6 +52,7 @@ export class Hud {
     this.game = game;
     this.touch = touch;
     this.peekAt = peekAt;
+    this.runLine = () => '';      // a run's fight: the run's line for the round banner (main.js sets it from runui.js)
     this.els = null;
     this.sbRows = new Map();      // player id -> the players box row and the bits of it that change
     this.weaponBarKey = '';
@@ -90,9 +92,10 @@ export class Hud {
 
   // ---- banners
 
-  banner(text, sub = '', ms = 1600) {
+  banner(text, sub = '', ms = 1600, compact = false) {
     const b = $('banner');
     b.innerHTML = `${escapeHtml(text)}${sub ? `<small>${escapeHtml(sub)}</small>` : ''}`;
+    b.classList.toggle('compact', compact);
     b.classList.add('show');
     clearTimeout(this.bannerTimer);
     this.bannerTimer = setTimeout(() => b.classList.remove('show'), ms);
@@ -103,8 +106,9 @@ export class Hud {
     const b = roundBanner({
       round, rounds: game.cfg.rounds, mod: game.modifier,
       cond: conditionsLabel(game.cfg, game.edge), edge: clear ? '' : edgeLabel(game.edge), kit: round === 1 ? kitWords({ online: game.online }) : '',
+      run: this.runLine(),
     });
-    this.banner(b.text, b.sub, b.ms);
+    this.banner(b.text, b.sub, b.ms, !!b.compact);
     if (b.hold) this.hold = performance.now() + b.hold;
   }
 

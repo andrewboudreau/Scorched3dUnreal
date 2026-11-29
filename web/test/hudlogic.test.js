@@ -97,6 +97,18 @@ test('round banners: the first round names the kit, a twist holds the turn banne
   assert.equal(roundBanner({ round: 2, rounds: 3, mod: rain, edge: '' }).sub, 'Shells slow down.');
 });
 
+test('a run fight\'s round banner names the stop instead of the kit and is compact', () => {
+  const clear = { id: 'clear', name: 'Clear', desc: '' };
+  const rain = { id: 'rain', name: 'Rain', desc: 'Shells slow down.' };
+  const run = 'Run · Stop 3 of 7 · Elite · 2 spare hulls';
+  assert.deepEqual(roundBanner({ round: 1, rounds: 2, mod: clear, cond: 'Hilly · Calm wind', kit: 'Shells, 1 Guided Missile', run }),
+    { text: 'Round 1', sub: 'of 2 · Run · Stop 3 of 7 · Elite · 2 spare hulls', ms: 2800, hold: 0, compact: true });
+  assert.doesNotMatch(roundBanner({ round: 1, rounds: 2, mod: rain, cond: 'Hilly', kit: 'Shells', run }).sub, /kit|Hilly/);
+  assert.match(roundBanner({ round: 1, rounds: 2, mod: rain, cond: 'Hilly', kit: 'Shells', run }).sub, /Stop 3 of 7/);
+  assert.equal(roundBanner({ round: 2, rounds: 2, mod: clear, cond: 'Hilly', run }).compact, true);
+  assert.equal('compact' in roundBanner({ round: 1, rounds: 2, mod: clear, cond: 'Hilly', kit: 'Shells' }), false, 'a plain match keeps its banner');
+});
+
 test('turn banners: whose turn, the CPUs, and the Lock in coaching', () => {
   const you = { name: 'You', ai: null }, cpu = { name: 'Rook', ai: 'hard' };
   assert.deepEqual(turnBanner(you), ['Your turn', 'Aim and fire', 1100]);

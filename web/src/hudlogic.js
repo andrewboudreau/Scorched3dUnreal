@@ -74,14 +74,21 @@ export const roundText = (round, rounds) => `Round ${round} / ${rounds}`;
 // match's conditions in words (builder.js conditionsLabel), `edge` the round's
 // edge rule (edgeLabel), `kit` the starting kit (armory.js kitWords). A round
 // with a twist keeps the turn banner waiting `hold` ms so both are read.
-export function roundBanner({ round, rounds, mod, cond = '', edge = '', kit = '' }) {
-  if (mod.id === 'clear' && round === 1) return { text: 'Round 1', sub: `of ${rounds} · ${cond} · Your kit: ${kit}`, ms: 3200, hold: 0 };
-  if (mod.id === 'clear') return { text: `Round ${round}`, sub: `of ${rounds} · ${cond}`, ms: 1800, hold: 0 };
+//
+// A run's fight (`run`: "Run · Stop 3 of 7 · Elite · 2 spare hulls", core/run.js
+// runLine) is told where it is in the run instead of the kit (the run's kit is
+// not the starting one) and the conditions (its stop's card named them), so the
+// banner is short enough for a phone's side panels.
+export function roundBanner({ round, rounds, mod, cond = '', edge = '', kit = '', run = '' }) {
+  const first = run ? run : `${cond} · Your kit: ${kit}`;
+  if (mod.id === 'clear' && round === 1) return { text: 'Round 1', sub: `of ${rounds} · ${first}`, ms: run ? 2800 : 3200, hold: 0, ...(run ? { compact: true } : {}) };
+  if (mod.id === 'clear') return { text: `Round ${round}`, sub: `of ${rounds} · ${cond}`, ms: 1800, hold: 0, ...(run ? { compact: true } : {}) };
   return {
     text: `Round ${round}: ${mod.name}`,
-    sub: round === 1 ? `${mod.desc} ${cond} · Your kit: ${kit}` : [mod.desc, edge].filter(Boolean).join(' · '),
+    sub: round === 1 ? `${mod.desc} ${first}` : [mod.desc, edge].filter(Boolean).join(' · '),
     ms: round === 1 ? 3600 : 3000,
     hold: 2800,
+    ...(run ? { compact: true } : {}),
   };
 }
 

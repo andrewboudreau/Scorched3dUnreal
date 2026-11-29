@@ -21,7 +21,8 @@ import {
   RUN, KINDS, mapOf, startRun, reachable, chooseStop, currentStop, applyFightResult, applyCache, swapVariant,
   leaveDepot, setKit, forksTaken, allyChoices, matchConfig, kitGame, kitOf, fightWon, loadRun, saveRun, clearRun,
   runSummary, stopDetails, rewardWords, startFight, fightCutOff, runProgress, allyWords, bossWords, rewardItems, variantSwaps, fightStats,
-  applyEvent, eventCard, nextWords, rewardNow, saveLastRun, loadLastRun,
+  applyEvent, eventCard, nextWords, rewardNow, saveLastRun, loadLastRun, fightRounds, roundsWords, runLine,
+  depotSteps, depotAhead, depotWords, depotAheadWords,
 } from './core/run.js';
 import { runLaunch } from './launchlogic.js';
 import { BOSS } from './core/boss.js';
@@ -80,6 +81,7 @@ function gainsHtml(items, have = null) {
 }
 const chipsHtml = (items) => items.map((it) => `<span class="run-gchip g-${it.kind}">${gainIcon(it.kind)}${esc(it.text)}</span>`).join('');
 const HULL = '<svg viewBox="0 0 24 14" aria-hidden="true"><path d="M2 9h20l-3 4H5z"/><path d="M7 9V5h8v4M15 6.5h7"/></svg>';
+const depotIcon = `<svg class="run-dicon" viewBox="0 0 24 24" aria-hidden="true">${ICONS.depot}</svg>`;
 
 // The point on the map of stop `index` of `count` in column `col` of `cols`,
 // as percentages: across the long side by column, along the short side by index.
@@ -201,6 +203,7 @@ export class RunUI {
   }
 
   open(view = null) {
+    this.fighting = false;   // a fight left by the menu is not still on
     document.getElementById('setup').classList.add('hidden');
     this.el.classList.remove('hidden');
     const stop = currentStop(this.state);
@@ -231,8 +234,11 @@ export class RunUI {
     const k = s.kit;
     const hulls = Array.from({ length: RUN.hulls }, (_, i) => `<i class="run-hull${i < s.hulls ? '' : ' lost'}">${HULL}</i>`).join('');
     const pts = k.points > 0;
-    const back = this.view === 'skills' ? '<button class="run-hbtn" data-act="map">Map</button>' : '';
-    const pr = runProgress(s);
+    // On a short landscape screen the foot bar of Skills and the Depot is left out: the header leads out instead.
+    const back = this.view === 'skills' ? '<button class="run-hbtn" data-act="map">Map</button>'
+      : this.view === 'depot' ? '<button class="run-hbtn hot land-only" data-act="leave">Leave depot</button>' : '';
+    // Under a fight's or an Event's result card the header still says the stop just played.
+    const pr = runProgress(s, { here: this.view === 'result' || this.view === 'eventres' });
     // Back to the main menu from every view, first in the header like the launch
     // screen's pages. The run is saved after every step, so Continue picks it up
     // where it was; a finished run's menu ends it (it is kept under Last run).
@@ -241,8 +247,8 @@ export class RunUI {
       <button class="run-hbtn launch-back" data-act="${menu}" aria-label="Back to the menu">&#8249; Menu</button>
       <span class="run-brand">RUN</span>
       <span class="run-prog" title="${esc(pr.text)}"><span class="long">Stop <b>${pr.n}</b> of ${pr.of}<i> · ${esc(pr.name)}</i></span><span class="short"><b>${pr.n}</b>/${pr.of}</span></span>
-      <span class="run-stat run-hulls" title="Spare hulls: a lost fight costs one">${hulls}</span>
-      <span class="run-stat run-money" title="Money: spend it at a Depot">$${k.money}</span>
+      <span class="run-stat run-hulls" title="Spare hulls: a lost fight costs one" aria-label="${s.hulls} spare hull${s.hulls === 1 ? '' : 's'}"><small>Hulls</small>${hulls}</span>
+      <span class="run-stat run-money" title="Money: it buys things at a Depot (and some Events)">$${k.money}</span>
       <span class="run-stat run-pts${pts ? ' on' : ''}" title="Skill points">${k.points} pt${k.points === 1 ? '' : 's'}</span>
       <span class="run-hsp"></span>
       ${back}${this.view === 'map' && !s.over ? `<button class="run-hbtn${pts ? ' hot' : ''}" data-act="skills">Skills${pts ? ` <b>${k.points}</b>` : ''}</button>` : ''}`;
@@ -299,7 +305,9 @@ export class RunUI {
       }
       const p = pos[st.id];
       const won = lastTry(st.id);
-      const mark = won ? `<em class="${won.won ? 'w' : 'l'}">${won.won ? '✓' : '✗'}</em>` : '';
+      // A fight shows how it went; a Cache, Depot or Event you settled, a plain tick.
+      const mark = won ? `<em class="${won.won ? 'w' : 'l'}">${won.won ? '✓' : '✗'}</em>`
+        : s.log.some((l) => l.stop === st.id && l.won == null) ? '<em class="d">✓</em>' : '';
       const at = `style="left:${p.x}%;top:${p.y}%"`;
       return mini
         ? `<i class="${cls.join(' ')}" ${at}>${icon(st.kind)}${mark}</i>`
@@ -330,12 +338,13 @@ export class RunUI {
       const g = kitGame(s);
       const n = reachable(s).length;
       const left = nextWords(s.next);
-      return `<h3>${s.at ? 'Where next?' : 'Your run'}</h3>
+      return `<div class="run-pscroll"><h3>${s.at ? 'Where next?' : 'Your run'}</h3>
         ${left.length ? `<p class="run-note run-left">Waiting for your next fight: ${left.map((w) => `<span class="${w.bad ? 'bad' : 'good'}">${esc(w.text)}</span>`).join(' · ')}</p>` : ''}
         <p class="run-note">${n ? `Tap a lit stop to see what waits there. ${s.at ? '' : 'Every stop shows its world, its foes and its reward before you go.'}` : ''}</p>
-        <p class="run-note">A run's fight pays ${Math.round(RUN.matchPay * 100)}% of a usual match's money, on top of the stop's reward: spend it well at a Depot.</p>
+        <p class="run-note">A fight pays twice: the money you earn in it (damage, kills, the win) and the stop's reward. Money only buys things at a Depot's armory (and at some Events).</p>
+        <p class="run-note run-depot">${depotIcon}${esc(depotAheadWords(depotAhead(s)))}</p>
         ${s.kit.points > 0 ? `<p class="run-note hot">You have ${s.kit.points} skill point${s.kit.points > 1 ? 's' : ''}: spend ${s.kit.points > 1 ? 'them' : 'it'} under Skills.</p>` : ''}
-        <div class="run-kit">${kitHtml(g, g.players[0])}</div>`;
+        <div class="run-kit">${kitHtml(g, g.players[0], { named: true })}</div></div>`;
     }
     const here = st.id === s.at && !s.done;
     const can = reachable(s).includes(st.id);
@@ -345,25 +354,30 @@ export class RunUI {
     if (st.match) {
       const d = stopDetails(st, s.next);
       const foes = d.foes.map((f) => `<li><b>${esc(f.name)}</b> <span class="run-lvl">${esc(f.level)}</span>${f.extra ? `<small>${esc(f.extra)}</small>` : ''}</li>`).join('');
-      body = `
+      const boss = st.kind === 'boss';
+      // The boss's ally is a choice made before Go, so it comes first, where a short screen shows it.
+      const pick = boss && (here || can);
+      body = `${pick ? this.allyHtml() : ''}
         <div class="run-facts"><span>${esc(d.world)}</span><span>${esc(d.wind)}</span><span>${esc(d.edges)}</span><span>${esc(d.time)}</span></div>
-        <div class="run-mod${d.changed ? ' changed' : ''}"><b>${esc(d.modifier)}</b>${d.modifierDesc && st.match.modifier !== 'clear' ? ` · ${esc(d.modifierDesc)}` : ''}</div>
-        <div class="run-sub">${st.kind === 'boss' ? 'The boss' : d.foes.length > 1 ? 'Foes' : 'Foe'} · ${d.rounds} round${d.rounds > 1 ? 's' : ''}</div>
+        <div class="run-mod${d.changed ? ' changed' : ''}"><b>${esc(d.modifier)}</b>${d.modifierDesc && d.modifierId !== 'clear' ? ` · ${esc(d.modifierDesc)}` : ''}</div>
+        <div class="run-sub">${boss ? 'The boss' : d.foes.length > 1 ? 'Foes' : 'Foe'} · ${d.rounds} round${d.rounds > 1 ? 's' : ''}</div>
         <ul class="run-foes">${foes}</ul>`;
-      if (st.kind === 'boss') body += `<ul class="run-bossfacts">${bossWords().lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>${this.allyHtml()}`;
+      if (boss) body += `<ul class="run-bossfacts">${bossWords().lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>${pick ? '' : this.allyHtml()}`;
       else body += `<div class="run-reward"><span>Reward</span><div class="run-gchips">${chipsHtml(rewardItems({ ...rewardNow(st, s.next), points: (st.reward.points || 0) + RUN.winPoints }))}</div></div>${this.leftHtml()}`;
     } else if (st.kind === 'cache') {
-      body = `<p class="run-note">No fight. Take one of three:</p><ul class="run-foes">${st.offers.map((o) => `<li><b>${esc(o.name)}</b><div class="run-gchips">${chipsHtml(rewardItems(o))}</div></li>`).join('')}</ul>`;
+      body = `<ul class="run-foes">${st.offers.map((o) => `<li><b>${esc(o.name)}</b><div class="run-gchips">${chipsHtml(rewardItems(o))}</div></li>`).join('')}</ul>`;
     } else if (st.kind === 'depot') {
       body = `<p class="run-note">No fight. The armory is open (you have $${s.kit.money}), and you may turn one weapon's variant the other way.</p>`;
     }
+    // Where the nearest Depot lies from this stop (on a Depot's own card, it says so).
+    if (st.kind !== 'depot' && !s.path.includes(st.id)) body += `<p class="run-note run-depot">${depotIcon}${esc(depotWords(depotSteps(s, st.id)))}</p>`;
     let go = '';
     if (cut) body += '<p class="run-note run-cut">This fight was left unfinished when the page closed. It starts over from the first shot, with the kit you brought to it.</p>';
-    if (here) go = `<button class="primary run-gobtn" data-act="enter">${st.match ? (cut ? 'Start the fight over' : s.log.some((l) => l.stop === st.id) ? 'Try again' : 'Fight') : st.kind === 'cache' ? 'Open the cache' : st.kind === 'event' ? 'See what it is' : 'Enter the depot'}</button>`;
-    else if (can) go = `<button class="primary run-gobtn" data-act="go" data-stop="${st.id}">Go</button>`;
+    if (here) go = `<button class="primary run-gobtn" data-act="enter">${st.match ? (cut ? 'Start the fight over' : s.log.some((l) => l.stop === st.id) ? 'Try again' : st.kind === 'boss' ? `Fight beside ${esc(allyChoices(s)[this.ally]?.name || 'a CPU')}` : 'Fight') : st.kind === 'cache' ? 'Open the cache' : st.kind === 'event' ? 'See what it is' : 'Enter the depot'}</button>`;
+    else if (can) go = `<button class="primary run-gobtn" data-act="go" data-stop="${st.id}">${st.kind === 'boss' ? `Go: fight beside ${esc(allyChoices(s)[this.ally]?.name || 'a CPU')}` : 'Go'}</button>`;
     else go = `<p class="run-note">${s.path.includes(st.id) ? 'Been here.' : 'Not on your path from here.'}</p>`;
-    return `<div class="run-ptitle k-${st.kind}">${icon(st.kind)}<div><h3>${esc(KINDS[st.kind].name)}</h3><small>${of}</small></div><button class="run-x" data-act="unsel" aria-label="Close">✕</button></div>
-      <p class="run-kdesc">${esc(KINDS[st.kind].desc)}</p>${body}${go}`;
+    return `<div class="run-pscroll"><div class="run-ptitle k-${st.kind}">${icon(st.kind)}<div><h3>${esc(KINDS[st.kind].name)}</h3><small>${of}</small></div><button class="run-x" data-act="unsel" aria-label="Close">✕</button></div>
+      <p class="run-kdesc">${esc(KINDS[st.kind].desc)}</p>${body}</div>${go}`;
   }
 
   // What an Event left on the next fight, under a fight's card.
@@ -462,13 +476,16 @@ export class RunUI {
     this.startMatchFn(matchConfig(this.state, { ally }));
   }
 
+  // For the round banner of a run's fight ("Run · Stop 3 of 7 · Elite · 2 spare hulls"), else ''.
+  fightLine() { return this.fighting && this.state ? runLine(this.state) : ''; }
+
   // From main.js at the end of every match: a run's match is settled here.
   // Returns whether it was one.
   matchOver(game) {
     if (!this.fighting || !game) return false;
     const won = fightWon(game);
     const stats = fightStats(game);
-    const { state, outcome } = applyFightResult(this.state, { won, kit: kitOf(game.players[0]), stats });
+    const { state, outcome } = applyFightResult(this.state, { won, kit: kitOf(game.players[0]), stats, rounds: fightRounds(game) });
     this.last = { stop: this.fighting.stop, outcome, stats };
     this.fighting = false;
     this.state = state;
@@ -507,7 +524,7 @@ export class RunUI {
     const n = p.points;
     return `<div class="run-sheet">
       <div class="run-sheet-head"><h2>Skills</h2><span class="run-note">${n ? `${n} point${n > 1 ? 's' : ''} to spend. Ranks last the whole run.` : 'No points to spend: win a fight for the next one.'}</span></div>
-      ${kitHtml(g, p)}
+      ${kitHtml(g, p, { named: true })}
       <div class="shop-grid run-grid">${skillTabsHtml(g, p, this.tab)}${skillTreeHtml(g, p, this.tab)}</div>
       <button class="primary" data-act="map">Back to the map</button>
     </div>`;
@@ -550,7 +567,7 @@ export class RunUI {
       || '<p class="run-note">You have no variant yet: take one in the skill tree (Weapons) and a depot can turn it the other way.</p>';
     const html = `<div class="run-sheet">
       <div class="run-sheet-head"><h2>Depot</h2><span class="run-funds">$${p.money}</span></div>
-      ${kitHtml(g, p)}
+      ${kitHtml(g, p, { named: true })}
       <div class="shop-section">Swap a variant <small>${swapped ? 'Done for this depot: these show what you have now.' : 'Once a depot. Only the fork turns; the upgrade stays.'}</small></div>
       <div class="shop-grid run-grid">${swaps}</div>
       <div class="shop-grid run-grid">${armoryHtml(g, p, this.justBought)}</div>
@@ -584,7 +601,7 @@ export class RunUI {
     if (!o) { this.view = 'map'; return this.mapHtml(); }
     return `<div class="run-sheet run-evres">
       <div class="run-evcard">
-        <div class="run-ptitle k-event">${icon('event')}<div><h2>${esc(o.label)}</h2><small>${esc(o.event)}</small></div></div>
+        <div class="run-ptitle k-event">${icon('event')}<div><h2>${esc(o.event)}</h2><small>You chose: ${esc(o.label)}</small></div></div>
         <div class="run-fx">${o.lines.length ? linesHtml(o.lines) : '<span class="run-ln none">Nothing changed. You move on.</span>'}</div>
         <button class="primary" data-act="map">Back to the map</button>
       </div>
@@ -601,12 +618,17 @@ export class RunUI {
     const boss = st.kind === 'boss';
     const title = outcome.won ? (boss ? `The ${BOSS.name} is down!` : 'Fight won') : boss ? `The ${BOSS.name} holds` : 'Fight lost';
     const lines = [];
+    const rounds = roundsWords(outcome.rounds, outcome.won);
+    if (rounds) lines.push(`<p class="run-note run-rounds">${esc(rounds)}</p>`);
     if (stats && (stats.damage || stats.taken)) lines.push(`<div class="run-dmg"><span><b>${stats.damage}</b> damage dealt</span><span><b>${stats.taken}</b> taken</span></div>`);
     if (!boss && outcome.pay > 0) lines.push(`<div class="run-sub">From the match</div>${gainsHtml(rewardItems({ money: outcome.pay }))}`);
     if (outcome.won && !boss) lines.push(`<div class="run-sub">Reward</div>${gainsHtml(rewardItems(outcome.reward), this.state.kit.inventory)}`);
     if (outcome.hullLost) lines.push(`<p class="run-loss">${HULL} A hull lost. ${this.state.hulls ? `${this.state.hulls} spare left.` : 'None left.'}</p>`);
-    if (outcome.over === 'lost') lines.push('<p class="run-note">The run is over.</p>');
+    // A lost fight gives up the stop's reward, but the stop is settled: you move on.
+    const gave = outcome.forfeited ? rewardWords(outcome.forfeited) : '';
+    if (outcome.over === 'lost') lines.push(`<p class="run-note">${gave ? `Reward forfeited: ${esc(gave)}. ` : ''}The run is over.</p>`);
     else if (!outcome.won && boss) lines.push('<p class="run-note">You may try the boss again.</p>');
+    else if (!outcome.won && gave) lines.push(`<p class="run-note run-forfeit"><b>Reward forfeited:</b> ${esc(gave)}. You move on to the next stop, a hull down.</p>`);
     else if (outcome.won && this.state.kit.points > 0 && !boss) lines.push(`<p class="run-note hot">${this.state.kit.points} skill point${this.state.kit.points > 1 ? 's' : ''} to spend: Skills, on the map.</p>`);
     const next = outcome.over ? 'See the run' : 'Back to the map';
     return `<div class="run-sheet run-result ${outcome.won ? 'won' : 'lost'}">
