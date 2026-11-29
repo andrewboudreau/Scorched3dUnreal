@@ -133,9 +133,10 @@ export class RoomLink {
 
 // The open rooms and who else is on the menu. With an `id`, this screen counts
 // as on the menu too, under `name`.
-export async function listRooms({ id = '', name = '' } = {}, base = new URL('api/rooms', location.href).href) {
+export async function listRooms({ id = '', name = '', away = false } = {}, base = new URL('api/rooms', location.href).href) {
   const q = new URLSearchParams();
-  if (id) { q.set('id', id); q.set('name', name); }
+  if (id && away) { q.set('id', id); q.set('away', '1'); }
+  else if (id) { q.set('id', id); q.set('name', name); }
   const r = await fetch(`${base}?${q}`, { cache: 'no-store' });
   if (!r.ok) throw new Error(String(r.status));
   return r.json();
