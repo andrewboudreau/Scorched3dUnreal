@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   matchOrder, roundOrder, matchTitle, roundTitle, nextStep, continueText, hotseatStep, handoffTitle, handoffDoing, handoffText,
   draftDoing, draftSkipText, shopDoneText, shopOpenNote, boughtNote, standingsTable, statsTable, awards, SHOP_HINT,
-  leaveWords, spectating,
+  leaveWords, spectating, needsPass, passTitle, passDoing, passText,
 } from '../src/matchlogic.js';
 
 const stats = (o = {}) => ({ shots: 0, hits: 0, damage: 0, kills: 0, longest: 0, probes: 0, ...o });
@@ -35,6 +35,22 @@ test('hot seat: whose go it is, the hand-off card', () => {
   assert.equal(handoffDoing(0), 'volley 1');
   assert.match(handoffText(true), /tap Lock in\./);
   assert.match(handoffText(false), /press Space to lock it in\./);
+});
+
+test('hot seat between rounds: the pass card before each human but the first', () => {
+  const a = tank(0, 'You'), b = tank(1, 'Marlow');
+  assert.equal(needsPass([a, b], null, 0), false, 'the first shopper: the round card was everyone\'s');
+  assert.equal(needsPass([a, b], 0, 1), true, 'You to Marlow');
+  assert.equal(needsPass([a, b], 1, 1), false, 'the same human, skills to armory');
+  assert.equal(needsPass([a, b], 1, null), false, 'nobody left: the round starts');
+  assert.equal(needsPass([a], null, 0), false);
+  assert.equal(needsPass([a], 0, 0), false);
+  assert.equal(passTitle(b), 'Pass to Marlow');
+  assert.equal(passDoing(1, true), 'skills and armory for round 2');
+  assert.equal(passDoing(2, false), 'armory for round 3');
+  assert.equal(hotseatStep([a, b], b, passDoing(1, true)), 'Player 2 of 2 · skills and armory for round 2');
+  assert.match(passText(b, true), /^Everyone else, look away: Marlow's kit and money are next\. Tap Ready when Marlow has the screen\.$/);
+  assert.match(passText(b, false), /Press Ready when Marlow has the keyboard/);
 });
 
 test('skills and armory lines', () => {

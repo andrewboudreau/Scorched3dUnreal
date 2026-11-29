@@ -39,6 +39,15 @@ export const handoffTitle = (p) => `${p.name}, plan your shot`;
 export const handoffDoing = (turnsThisRound) => `volley ${turnsThisRound + 1}`;
 export const handoffText = (touch) => `Everyone else, look away. Drive and aim as you like, then ${touch ? 'tap Lock in' : 'press Space to lock it in'}. Nobody fires until every tank is ready.`;
 
+// Between rounds, two or more humans on this screen: the hand-off card passes
+// it before each one's skills and armory but the first's (the round-over card
+// was everyone's), so nobody sees the next one's kit and money. `prev`: whose
+// cards were open before (null: none yet this round).
+export const needsPass = (humans, prev, pid) => humans.length > 1 && prev != null && pid != null && prev !== pid;
+export const passTitle = (p) => `Pass to ${p.name}`;
+export const passDoing = (round, draft) => `${draft ? 'skills and armory' : 'armory'} for round ${round + 1}`;
+export const passText = (p, touch) => `Everyone else, look away: ${p.name}'s kit and money are next. ${touch ? 'Tap' : 'Press'} Ready when ${p.name} has the ${touch ? 'screen' : 'keyboard'}.`;
+
 // The skill tree card's lines, for `n` points left.
 export const draftDoing = (n) => (n > 1 ? `${n} skill points to spend` : n ? '1 skill point to spend' : 'all points spent');
 export const draftSkipText = (n) => (n ? `Save ${n > 1 ? 'them' : 'it'} · go to the armory` : 'Go to the armory');
