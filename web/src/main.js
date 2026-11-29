@@ -436,6 +436,7 @@ const run = new RunUI({
   begin: () => { sound.ensure(); phoneFullscreen(touch); if (humanName()) profile.setName(humanName()); },
   showSetup: () => { $('setup').classList.remove('hidden'); setup.render(); },
 });
+hud.runLine = () => run.fightLine();   // a run's fight says where it is in the run in its round banner
 
 // ---------------------------------------------------------------- online
 
