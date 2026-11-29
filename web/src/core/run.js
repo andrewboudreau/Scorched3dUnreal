@@ -290,7 +290,7 @@ function makeBoss(seed) {
   const world = rng.next() < 0.5 ? 'rolling' : 'hilly';
   return {
     id: 'boss', tier: RUN.tiers, index: 0, kind: 'boss', next: [],
-    match: { world, maxWind: weighted(WINDS, rng).value, edges: 'wall', time: weighted(TIMES, rng).id, modifier: null, rounds: 1,
+    match: { world, maxWind: weighted(WINDS, rng).value, edges: 'wall', time: weighted(TIMES, rng).id, modifier: 'clear', rounds: 1,
       foes: [{ name: BOSS.name, ai: BOSS.ai, boss: true }], seed: stopSeed(seed, 'boss') },
   };
 }
@@ -357,6 +357,24 @@ export const fightStats = (game) => {
   return { damage: whole(st.damage), taken: whole(st.taken) };
 };
 
+// The rounds a fight was decided on: { mine, best } (your round wins, and the
+// most any foe won). A boss fight has none: null.
+export function fightRounds(game) {
+  if (game.cfg.boss) return null;
+  return { mine: game.players[0]?.wins || 0, best: Math.max(0, ...game.players.slice(1).map((p) => p.wins || 0)) };
+}
+
+// A fight's rounds in words, for its result card: "Rounds 1-1: level, and a
+// tie counts as a win". Null with nothing to say (a boss fight).
+export function roundsWords(rounds, won) {
+  if (!rounds) return null;
+  const { mine, best } = rounds;
+  const score = `${mine}-${best}`;
+  if (won) return mine === best ? `Rounds ${score}: level, and a tie counts as a win` : `Rounds ${score}`;
+  if (mine === 0) return best === 0 ? 'Rounds 0-0: nobody won a round, and that counts as a loss' : `Rounds ${score}: you won none`;
+  return `Rounds ${score}: a foe won more`;
+}
+
 // Did the human (the match's first tank) win the fight? A boss match: the
 // boss is down. Otherwise it must win a round and no foe more than it.
 export function fightWon(game) {
@@ -376,7 +394,7 @@ export function fightWon(game) {
 // them on.
 // Returns { state, outcome: { won, reward, pay, hullLost, over } }: `pay` is
 // the money the match itself left you up or down (net of shopping in it).
-export function applyFightResult(state, { won, kit, stats = null }) {
+export function applyFightResult(state, { won, kit, stats = null, rounds = null }) {
   const stop = currentStop(state);
   if (!stop || state.done || !stop.match) throw new Error('no fight to settle here');
   const s = clone(state);
@@ -385,7 +403,7 @@ export function applyFightResult(state, { won, kit, stats = null }) {
   const dealt = whole(stats?.damage), taken = whole(stats?.taken);
   s.stats = { dealt: whole(s.stats?.dealt) + dealt, taken: whole(s.stats?.taken) + taken };
   if (kit && stop.kind !== 'boss') s.kit = cleanKit(kit);
-  const outcome = { won: !!won, reward: null, pay: stop.kind === 'boss' ? 0 : s.kit.money - state.kit.money, hullLost: false, over: null };
+  const outcome = { won: !!won, reward: null, pay: stop.kind === 'boss' ? 0 : s.kit.money - state.kit.money, hullLost: false, over: null, rounds, forfeited: null };
   if (won) {
     if (stop.kind !== 'boss') {
       const reward = { ...(rewardNow(stop, state.next) || {}), points: (stop.reward?.points || 0) + RUN.winPoints };
@@ -398,6 +416,8 @@ export function applyFightResult(state, { won, kit, stats = null }) {
   } else {
     s.hulls = Math.max(0, s.hulls - 1);
     outcome.hullLost = true;
+    // What a lost fight gives up: the stop's reward (a boss has none). The stop is settled all the same: you move on.
+    if (stop.kind !== 'boss') outcome.forfeited = { ...(rewardNow(stop, state.next) || {}), points: (stop.reward?.points || 0) + RUN.winPoints };
     if (s.hulls <= 0) { s.over = 'lost'; s.done = true; } else if (stop.kind !== 'boss') s.done = true;
   }
   outcome.over = s.over;
@@ -700,7 +720,9 @@ export function matchConfig(state, { ally = null } = {}) {
     const cfg = bossMatch(me.name, { ally: { name: a.name, ai: a.ai }, conditions: { maxWind: m.maxWind, hills: world.hills }, lab: RUN.lab });
     cfg.players[0].kit = me.kit;
     if (a.perks?.length) cfg.players[1].kit = { perks: [...a.perks] };
-    return { ...cfg, seed: m.seed, time: m.time, modifier: null };
+    // The boss is always fought under clear skies, as its card says: a forced
+    // 'clear' (a null modifier would roll a random one each round).
+    return { ...cfg, seed: m.seed, time: m.time, modifier: 'clear' };
   }
   const next = state.next;
   const now = matchNow(stop, next);
@@ -731,7 +753,8 @@ export { kitOf };
 // ---------------------------------------------------------------- words
 
 const WIND_NAME = (v) => (WINDS.find((w) => w.value === v)?.name || `Wind ${v}`);
-const EDGE_NAME = { open: 'Open edges', wall: 'Walled', bounce: 'Bouncing edges', wrap: 'Wrapping edges' };
+// What the map's edge does to a shell, in plain words (a stop card's chip).
+const EDGE_NAME = { open: 'Shells fly off the edge', wall: 'Shells burst on the edge wall', bounce: 'Shells bounce off the edge', wrap: 'Shells wrap to the far side' };
 const AI_NAME = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 
 // A stop's match in words, for its card: { world, wind, edges, time, modifier, foes, rounds }.
@@ -742,9 +765,12 @@ export function stopDetails(stop, next = null) {
   const mod = now.modifier ? MODIFIER_BY_ID[now.modifier] : null;
   return {
     world: WORLD_BY_ID[m.world]?.name || m.world,
-    wind: `${WIND_NAME(now.maxWind)} wind`,
+    wind: mod?.calm ? 'No wind' : `${WIND_NAME(now.maxWind)} wind`,
     edges: EDGE_NAME[m.edges] || m.edges,
     time: timeName(m.time),
+    // What the fight really rolls: `modifierId` is the round modifier every round
+    // of it plays under (matchConfig forces it), 'clear' for none.
+    modifierId: mod ? mod.id : 'clear',
     modifier: mod ? mod.name : 'Clear skies',
     modifierDesc: mod ? mod.desc : '',
     changed: now.modifier !== m.modifier || now.maxWind !== m.maxWind,   // an Event has altered the round
@@ -759,11 +785,62 @@ export function stopDetails(stop, next = null) {
 // How far along the run is: the stop you are at, or the next one once it
 // is settled (the last at the end), of the seven; with its tier's name.
 // { n, of, name, text: "Stop 3 of 7 · Badlands" }.
-export function runProgress(state) {
+// With `here` it stays on the stop you are at even when it is settled (the
+// result card of a fight just fought, an Event's result).
+export function runProgress(state, { here = false } = {}) {
   const of = RUN.tiers + 1;
-  const n = Math.max(1, Math.min(of, state.path.length + (state.done && !state.over ? 1 : 0)));
+  const n = Math.max(1, Math.min(of, state.path.length + (!here && state.done && !state.over ? 1 : 0)));
   const name = TIER_NAMES[n - 1] || '';
   return { n, of, name, text: `Stop ${n} of ${of}${name ? ` · ${name}` : ''}` };
+}
+
+// The run's line for a fight's round banner: "Run · Stop 3 of 7 · Elite · 2 spare hulls".
+export function runLine(state) {
+  const stop = currentStop(state);
+  const pr = runProgress(state, { here: true });
+  const kind = stop ? (stop.kind === 'boss' ? 'The boss' : KINDS[stop.kind].name) : '';
+  return ['Run', `Stop ${pr.n} of ${pr.of}`, kind, `${state.hulls} spare hull${state.hulls === 1 ? '' : 's'}`].filter(Boolean).join(' · ');
+}
+
+// How many stops it is to the nearest Depot from stop `id`: 0 if it is one,
+// 1 if the next stop can be, and so on; null when none lies on any road from it.
+export function depotSteps(state, id) {
+  const map = mapOf(state);
+  let layer = [id];
+  for (let n = 0; layer.length; n++) {
+    if (layer.some((x) => map.byId[x]?.kind === 'depot')) return n;
+    layer = [...new Set(layer.flatMap((x) => map.byId[x]?.next || []))];
+  }
+  return null;
+}
+
+// The nearest Depot ahead of where you stand: { steps } (1 is the next stop you
+// can pick), or null when none is left. From a stop not settled yet its own
+// roads count (and the stop itself if it is a Depot: 0).
+export function depotAhead(state) {
+  if (state.over) return null;
+  const map = mapOf(state);
+  const from = state.at == null ? map.tiers[0].map((s) => s.id) : state.done ? [...(map.byId[state.at]?.next || [])] : [state.at];
+  const steps = from.map((id) => depotSteps(state, id)).filter((n) => n != null);
+  if (!steps.length) return null;
+  const n = Math.min(...steps);
+  return { steps: state.at != null && !state.done ? n : n + 1 };
+}
+
+// The Depot line for a stop's card or the panel, in words (`steps` as depotSteps counts from that stop).
+export function depotWords(steps) {
+  if (steps == null) return 'No Depot on the roads from here';
+  if (steps === 0) return 'A Depot: spend your money here';
+  if (steps === 1) return 'A Depot is the very next stop after this';
+  return `A Depot is ${steps} stops after this`;
+}
+
+// Where the nearest Depot is, for the map's panel ({ steps } from depotAhead).
+export function depotAheadWords(ahead) {
+  if (!ahead) return 'No Depot left on your road. Money still buys things at Events.';
+  if (ahead.steps <= 0) return 'You are at a Depot.';
+  if (ahead.steps === 1) return 'A Depot is among your next stops.';
+  return `The nearest Depot is ${ahead.steps} stops ahead.`;
 }
 
 // A tank you beat, as your ally on the boss's card: { level, ranks }, its
