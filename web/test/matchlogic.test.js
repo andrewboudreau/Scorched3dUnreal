@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   matchOrder, roundOrder, matchTitle, roundTitle, nextStep, continueText, hotseatStep, handoffTitle, handoffDoing, handoffText,
   draftDoing, draftSkipText, shopDoneText, shopOpenNote, boughtNote, standingsTable, statsTable, awards, SHOP_HINT,
-  leaveWords, spectating, needsPass, passTitle, passDoing, passText,
+  leaveWords, spectating, needsPass, passTitle, passDoing, passText, rematchOn,
 } from '../src/matchlogic.js';
 
 const stats = (o = {}) => ({ shots: 0, hits: 0, damage: 0, kills: 0, longest: 0, probes: 0, ...o });
@@ -103,6 +103,14 @@ test('leave match: what it asks, offline, in a room and in a run', () => {
   assert.equal(run.label, 'Leave the fight');
   assert.match(run.ask, /run map.*starts over/);
   for (const w of [off, run, leaveWords({ online: true })]) assert.ok(w.yes && w.no);
+});
+
+test('the match-over card offers Rematch only for this screen\'s own matches', () => {
+  const config = { rounds: 3 };
+  assert.equal(rematchOn({ config }), true);
+  assert.equal(rematchOn({ online: true, config }), false, 'online, the rematch is the host\'s call');
+  assert.equal(rematchOn({ run: true, config }), false);
+  assert.equal(rematchOn({}), false, 'nothing to play again');
 });
 
 test('the Leave chip: only while nobody plays on this screen', () => {

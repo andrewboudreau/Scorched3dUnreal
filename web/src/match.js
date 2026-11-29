@@ -16,7 +16,7 @@ import { whose } from './hudlogic.js';
 import {
   matchOrder, roundOrder, matchTitle, roundTitle, continueText, hotseatStep, handoffTitle, handoffDoing, handoffText,
   draftDoing, draftSkipText, shopDoneText, shopOpenNote, boughtNote, standingsTable, statsTable, awards, leaveWords,
-  needsPass, passTitle, passDoing, passText,
+  needsPass, passTitle, passDoing, passText, rematchOn,
 } from './matchlogic.js';
 
 // The match on screen, from its start to the menu: one Match for the page,
@@ -28,6 +28,7 @@ import {
 //   dispose()       take the match's meshes and marks out of the scene
 //   toMenu()        out of the match (and any room) and back to the menu's field
 //   again()         the match-over card's Menu: the menu and the setup card
+//   rematch()       the match-over card's Rematch: the same config again
 //   leave()         Settings > Leave match: a run's fight back to its map, else again()
 //
 // Between the rounds it runs the cards, in order: round over (2.2 s after the
@@ -74,6 +75,8 @@ export class Match {
     $('handoff-go').onclick = () => { deps.sound.click(); this.closeHandoff(); };
     $('ro-continue').onclick = () => this.continueRound();
     $('mo-again').onclick = () => this.again();
+    $('mo-rematch').onclick = () => { deps.sound.click(); this.rematch(); };
+    this.config = null;            // the last match's config, for Rematch
   }
 
   dispose() {
@@ -111,6 +114,7 @@ export class Match {
 
   start(config) {
     const d = this.d;
+    try { this.config = structuredClone(config); } catch { this.config = null; }
     this.dispose();
     d.scene.remove(d.menuMesh.group, d.menuScenery.group);
     const game = this.setGame(new Game(config));
@@ -192,6 +196,16 @@ export class Match {
     return leaveWords({ online: !!session, host: !!session?.isHost, run: !!this.d.run.fighting });
   }
 
+  // The match-over card's Rematch: the same settings on a fresh seed (a new
+  // world, the same kind of world). Online and in a run it is not offered.
+  rematch() {
+    const config = this.config;
+    $('matchover').classList.add('hidden');
+    if (!config) { this.again(); return; }
+    this.toMenu();
+    this.start({ ...structuredClone(config), seed: undefined });
+  }
+
   // main.js keeps its own `game` in step (deps.onGame).
   setGame(g) {
     this.game = g;
@@ -260,6 +274,7 @@ export class Match {
       $('mo-stats').innerHTML = statsTable(sorted);
       $('mo-awards').innerHTML = awards(game.players);
       d.online.result(game);   // the host's, for the players' records
+      $('mo-rematch').classList.toggle('hidden', !rematchOn({ online: !!d.online.session, run: !!d.run.fighting, config: this.config }));
       $('matchover').classList.remove('hidden');
       return;
     }

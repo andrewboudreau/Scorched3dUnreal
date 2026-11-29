@@ -100,6 +100,11 @@ export function leaveWords({ online = false, host = false, run = false } = {}) {
   return { label: 'Leave match', ask: 'End this match and go back to the menu?', yes: 'Leave match', no: 'Stay' };
 }
 
+// The match-over card's Rematch (the same settings again): only on this
+// screen's own matches. Online the rematch is the host's call, and a run's
+// fight has the run's own card.
+export const rematchOn = ({ online = false, run = false, config = null } = {}) => !online && !run && !!config;
+
 // Nobody plays on this screen (every tank a CPU, or a CPU took this screen's
 // tank online): the HUD shows a Leave chip, since there are no controls.
 export const spectating = (game) => !!game && !game.localHumans.length && game.phase !== 'matchOver';

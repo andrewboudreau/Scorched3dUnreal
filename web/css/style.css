@@ -260,7 +260,18 @@ body.killcam :is(#weapon-bar, #help, #player-card, #range-card, #steer-hint, #sc
 /* A rangefinder mark or an edge pin is plan-time clutter in the replay (main.js sets their opacity inline, so hide them outright). */
 body.killcam :is(.pip.probe, .pip.edge) { visibility: hidden; }
 
-/* Match results: awards and the full numbers. */
+/* Match results: awards and the full numbers, with Rematch and Menu held at the card's foot
+   while the tables scroll under them (the card pads 28 px, so -28 sits them flush). */
+.mo-actions { position: sticky; bottom: -28px; z-index: 1; display: flex; gap: 10px; margin: 14px -32px -28px; padding: 12px 32px 20px;
+  background: rgba(18, 23, 30, .98); border-top: 1px solid var(--edge); }
+.mo-actions button { flex: 1; margin: 0; min-height: 44px; }
+#mo-again { font-weight: 700; }
+#mo-rematch.hidden + #mo-again { border-color: var(--accent); color: var(--accent); }
+@media (max-height: 520px), (max-width: 600px) {
+  .mo-card.card { min-width: 0; width: min(640px, 94vw); padding: 12px 16px; }
+  .mo-card h2 { margin-bottom: 4px; font-size: 20px; }
+  .mo-actions { bottom: -12px; margin: 10px -16px -12px; padding: 8px 16px 10px; }
+}
 #mo-awards { margin: 12px 0 8px; font-size: 14px; line-height: 1.6; }
 table.stats { font-size: 12px; }
 table.stats th { font-size: 10px; }
