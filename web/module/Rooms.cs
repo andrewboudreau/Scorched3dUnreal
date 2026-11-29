@@ -29,7 +29,7 @@ namespace Craterfall;
 /// 1 when missing, as old clients send none; see PROTOCOL in netplay.js):
 /// joining a room of another version gets 409 and a message to reload.
 ///
-///   GET  /Craterfall/api/rooms?id=&name=                          -> { rooms: [...], menu: { count, names } }
+///   GET  /Craterfall/api/rooms?id=&name=&away=                    -> { rooms: [...], menu: { count, names } }
 ///   POST /Craterfall/api/rooms                 { name, private, tab, v } -> { code, seat, token }
 ///   POST /Craterfall/api/rooms/{code}/join     { name, tab, v }  -> { seat, token, rejoin? }
 ///   POST /Craterfall/api/rooms/{code}/send     { token, msg }    -> { n }
@@ -54,7 +54,9 @@ namespace Craterfall;
 ///
 /// The list shows every room that is not private and whose host is still
 /// there: who is in it, and whether it can still be joined. Whoever asks with
-/// an `id` counts as on the menu for a little while, under `name`.
+/// an `id` counts as on the menu for a little while, under `name`; with
+/// `away=1` (that visitor is in a room now) it is taken off the menu at once
+/// and, as always, left out of its own list.
 ///
 /// The server adds { t: "join", seat, name } when someone joins,
 /// { t: "gone", seat } when a seat stops polling and { t: "stop", why } when
@@ -160,12 +162,13 @@ public static class Rooms
             return Results.StatusCode(503);
         });
 
-        api.MapGet("", (string? id, string? name) =>
+        api.MapGet("", (string? id, string? name, string? away) =>
         {
             Cleanup();
             var now = DateTime.UtcNow;
             foreach (var (key, v) in Menu) if (now - v.Seen > MenuFor) Menu.TryRemove(key, out _);
-            if (id is { Length: > 0 and <= 40 } && Menu.Count < 2000) Menu[id] = new Visitor(Clip(name), now);
+            if (away == "1" && id is { Length: > 0 }) Menu.TryRemove(id, out _);
+            else if (id is { Length: > 0 and <= 40 } && Menu.Count < 2000) Menu[id] = new Visitor(Clip(name), now);
             var rooms = new List<(bool open, DateTime created, object row)>();
             foreach (var room in All.Values)
             {

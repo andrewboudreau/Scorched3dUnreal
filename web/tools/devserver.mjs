@@ -209,10 +209,13 @@ function clip(s) {
 const tabOf = (b) => (typeof b?.tab === 'string' && /^[A-Za-z0-9_-]{8,40}$/.test(b.tab) ? b.tab : null);
 const nameOf = (b, pid) => clip(b?.name) || (pid && players.get(pid)?.name) || 'Player';
 
-function list(id, name) {
+// `away`: the visitor `id` is in a room now, so off the menu at once (not
+// 20 s later) and never in its own list.
+function list(id, name, away = false) {
   const now = Date.now();
   for (const [k, v] of menu) if (now - v.seen > MENU_FOR) menu.delete(k);
-  if (id && id.length <= 40) menu.set(id, { name: clip(name), seen: now });
+  if (away && id) menu.delete(id);
+  else if (id && id.length <= 40) menu.set(id, { name: clip(name), seen: now });
   const out = [];
   for (const room of rooms.values()) {
     if (room.private) continue;
@@ -242,7 +245,7 @@ async function api(req, res, url) {
   const parts = url.pathname.split('/').filter(Boolean);   // api rooms [code] [action]
   const code = parts[2]?.toUpperCase();
   const action = parts[3];
-  if (req.method === 'GET' && parts.length === 2) { cleanup(); return json(res, 200, list(url.searchParams.get('id'), url.searchParams.get('name'))); }
+  if (req.method === 'GET' && parts.length === 2) { cleanup(); return json(res, 200, list(url.searchParams.get('id'), url.searchParams.get('name'), url.searchParams.get('away') === '1')); }
   const pid = cookieId(req);
   if (req.method === 'POST' && parts.length === 2) {
     const b = await readBody(req);

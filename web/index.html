@@ -232,12 +232,16 @@
   </div>
 
   <div id="matchover" class="screen hidden">
-    <div class="card">
+    <div class="card mo-card">
       <h2 id="mo-title">Match over</h2>
       <table id="mo-table"></table>
       <div id="mo-awards"></div>
       <table id="mo-stats" class="stats"></table>
-      <button id="mo-again" class="primary">New match</button>
+      <!-- Kept in view at the card's foot (css: .mo-actions). Rematch: the same settings, offline and not in a run (match.js). -->
+      <div class="mo-actions">
+        <button id="mo-rematch" class="primary">Rematch</button>
+        <button id="mo-again">Menu</button>
+      </div>
     </div>
   </div>
 

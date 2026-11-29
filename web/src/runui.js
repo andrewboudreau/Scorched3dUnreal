@@ -372,7 +372,7 @@ export class RunUI {
     // Where the nearest Depot lies from this stop (on a Depot's own card, it says so).
     if (st.kind !== 'depot' && !s.path.includes(st.id)) body += `<p class="run-note run-depot">${depotIcon}${esc(depotWords(depotSteps(s, st.id)))}</p>`;
     let go = '';
-    if (cut) body += '<p class="run-note run-cut">This fight was left unfinished when the page closed. It starts over from the first shot, with the kit you brought to it.</p>';
+    if (cut) body += '<p class="run-note run-cut">This fight was left unfinished. It starts over from the first shot, with the kit you brought to it.</p>';
     if (here) go = `<button class="primary run-gobtn" data-act="enter">${st.match ? (cut ? 'Start the fight over' : s.log.some((l) => l.stop === st.id) ? 'Try again' : st.kind === 'boss' ? `Fight beside ${esc(allyChoices(s)[this.ally]?.name || 'a CPU')}` : 'Fight') : st.kind === 'cache' ? 'Open the cache' : st.kind === 'event' ? 'See what it is' : 'Enter the depot'}</button>`;
     else if (can) go = `<button class="primary run-gobtn" data-act="go" data-stop="${st.id}">${st.kind === 'boss' ? `Go: fight beside ${esc(allyChoices(s)[this.ally]?.name || 'a CPU')}` : 'Go'}</button>`;
     else go = `<p class="run-note">${s.path.includes(st.id) ? 'Been here.' : 'Not on your path from here.'}</p>`;
@@ -496,6 +496,18 @@ export class RunUI {
     this.view = 'result';
     this.render();
     for (const c of runCues(outcome, rewardItems(outcome.reward))) this.sfx(c.cue, { delay: c.delay });
+    return true;
+  }
+
+  // Settings > Leave match during a run's fight (match.js leave): back to the
+  // map. The state still says the fight was started (startFight), so it counts
+  // as a fight cut off, as when the page closes mid-fight: it starts over from
+  // the first shot, with the kit brought to it. Returns whether it was one.
+  leaveFight() {
+    if (!this.fighting) return false;
+    this.fighting = false;
+    this.toMenu();
+    this.open('map');
     return true;
   }
 

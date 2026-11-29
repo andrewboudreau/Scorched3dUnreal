@@ -39,9 +39,19 @@ export const handoffTitle = (p) => `${p.name}, plan your shot`;
 export const handoffDoing = (turnsThisRound) => `volley ${turnsThisRound + 1}`;
 export const handoffText = (touch) => `Everyone else, look away. Drive and aim as you like, then ${touch ? 'tap Lock in' : 'press Space to lock it in'}. Nobody fires until every tank is ready.`;
 
+// Between rounds, two or more humans on this screen: the hand-off card passes
+// it before each one's skills and armory but the first's (the round-over card
+// was everyone's), so nobody sees the next one's kit and money. `prev`: whose
+// cards were open before (null: none yet this round).
+export const needsPass = (humans, prev, pid) => humans.length > 1 && prev != null && pid != null && prev !== pid;
+export const passTitle = (p) => `Pass to ${p.name}`;
+export const passDoing = (round, draft) => `${draft ? 'skills and armory' : 'armory'} for round ${round + 1}`;
+export const passText = (p, touch) => `Everyone else, look away: ${p.name}'s kit and money are next. ${touch ? 'Tap' : 'Press'} Ready when ${p.name} has the ${touch ? 'screen' : 'keyboard'}.`;
+
 // The skill tree card's lines, for `n` points left.
 export const draftDoing = (n) => (n > 1 ? `${n} skill points to spend` : n ? '1 skill point to spend' : 'all points spent');
-export const draftSkipText = (n) => (n ? `Save ${n > 1 ? 'them' : 'it'} · go to the armory` : 'Go to the armory');
+// The way on to the armory says what happens to points not spent: they wait for the next skills card.
+export const draftSkipText = (n) => (n ? `Keep ${n} point${n > 1 ? 's' : ''} for later · Armory` : 'Go to the armory');
 
 // The armory's Done button: pass to the next human here, wait for the room
 // online, or start the next round.
@@ -78,6 +88,26 @@ export function statsTable(sorted) {
       <td>${st.longest ? `${Math.round(st.longest)} m` : '–'}</td><td>${st.probes || '–'}</td></tr>`;
   }).join('');
 }
+
+// Settings > Leave match: what the question says and what its button does.
+// `run`: a run's fight (back to the run's map; the fight starts over next
+// time, as when the page closes mid-fight); `online`: in a room, where a
+// guest's tank goes to a CPU and the host leaving ends the room for everyone.
+export function leaveWords({ online = false, host = false, run = false } = {}) {
+  if (run) return { label: 'Leave the fight', ask: 'Back to the run map? This fight starts over next time, with the kit you brought to it.', yes: 'Leave the fight', no: 'Stay' };
+  if (online && host) return { label: 'Leave match', ask: 'Leave the room? You are the host, so the match ends for everyone.', yes: 'Leave the room', no: 'Stay' };
+  if (online) return { label: 'Leave match', ask: 'Leave the room? The others see you go, and a CPU takes over your tank.', yes: 'Leave the room', no: 'Stay' };
+  return { label: 'Leave match', ask: 'End this match and go back to the menu?', yes: 'Leave match', no: 'Stay' };
+}
+
+// The match-over card's Rematch (the same settings again): only on this
+// screen's own matches. Online the rematch is the host's call, and a run's
+// fight has the run's own card.
+export const rematchOn = ({ online = false, run = false, config = null } = {}) => !online && !run && !!config;
+
+// Nobody plays on this screen (every tank a CPU, or a CPU took this screen's
+// tank online): the HUD shows a Leave chip, since there are no controls.
+export const spectating = (game) => !!game && !game.localHumans.length && game.phase !== 'matchOver';
 
 // A few lines worth reading out at the end.
 export function awards(players) {

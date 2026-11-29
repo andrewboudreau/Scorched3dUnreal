@@ -15,7 +15,8 @@ import { stepperHtml, resultsHtml, skillTreeHtml, skillTabs, skillTabsHtml, kitH
 import { whose } from './hudlogic.js';
 import {
   matchOrder, roundOrder, matchTitle, roundTitle, continueText, hotseatStep, handoffTitle, handoffDoing, handoffText,
-  draftDoing, draftSkipText, shopDoneText, shopOpenNote, boughtNote, standingsTable, statsTable, awards,
+  draftDoing, draftSkipText, shopDoneText, shopOpenNote, boughtNote, standingsTable, statsTable, awards, leaveWords,
+  needsPass, passTitle, passDoing, passText, rematchOn,
 } from './matchlogic.js';
 
 // The match on screen, from its start to the menu: one Match for the page,
@@ -26,7 +27,9 @@ import {
 //                   room's start message, a run's fight (runui.js)
 //   dispose()       take the match's meshes and marks out of the scene
 //   toMenu()        out of the match (and any room) and back to the menu's field
-//   again()         the match-over card's button: the menu and the setup card
+//   again()         the match-over card's Menu: the menu and the setup card
+//   rematch()       the match-over card's Rematch: the same config again
+//   leave()         Settings > Leave match: a run's fight back to its map, else again()
 //
 // Between the rounds it runs the cards, in order: round over (2.2 s after the
 // round ends, from events.js), then each human of this screen in turn (the
@@ -36,6 +39,8 @@ import {
 // (a boss match's standings from bossui.js). The volley hand-off card covers
 // the field while two or more humans of this screen plan in turn. What the
 // cards say and in which order they list the tanks is matchlogic.js (tested).
+// Between rounds the same hand-off card passes the screen from one human's
+// armory to the next one's skills (needsPass).
 //
 // main.js gives it the scene's parts and the other modules through `deps`
 // (the ones made after it as getters): scene, renderer, camera, effects, sky,
@@ -63,12 +68,15 @@ export class Match {
     this.smoke = [];               // per tank: seconds until its next puff
     this.ghosts = [];              // fog: per tank, a ring where this screen last placed it (its label: labels.js)
     this.fogFor = null;            // fog: the tanks this screen sees for, this frame (null: sees everything)
-    this.handoffOpen = false;      // volley planning: waiting for the next human to sit down
+    this.handoffOpen = false;      // the hand-off card: waiting for the next human to sit down
+    this.handoffThen = null;       // between rounds: the cards it opens on Ready
     this.shopQueue = [];
     this.shopPid = null;           // whose draft or armory is open
     $('handoff-go').onclick = () => { deps.sound.click(); this.closeHandoff(); };
     $('ro-continue').onclick = () => this.continueRound();
     $('mo-again').onclick = () => this.again();
+    $('mo-rematch').onclick = () => { deps.sound.click(); this.rematch(); };
+    this.config = null;            // the last match's config, for Rematch
   }
 
   dispose() {
@@ -84,7 +92,7 @@ export class Match {
     this.ghosts = []; this.fogFor = null;
     groundShade.fogOn.value = 0;
     d.events.clear();   // scout pulses, wrecks, shells and trails, hops, the volley's hero, last landings
-    this.closeHandoff();
+    this.dropHandoff();
     d.effects.clear();
     d.napalmView.clear();
     this.tanks = [];
@@ -106,6 +114,7 @@ export class Match {
 
   start(config) {
     const d = this.d;
+    try { this.config = structuredClone(config); } catch { this.config = null; }
     this.dispose();
     d.scene.remove(d.menuMesh.group, d.menuScenery.group);
     const game = this.setGame(new Game(config));
@@ -150,7 +159,7 @@ export class Match {
   toMenu() {
     const d = this.d;
     d.online.leave();
-    this.closeHandoff();
+    this.dropHandoff();
     d.hud.show(false);
     this.dispose();
     this.setGame(null);
@@ -167,6 +176,34 @@ export class Match {
     this.toMenu();
     $('setup').classList.remove('hidden');
     this.d.setup.render();
+  }
+
+  // Settings > Leave match (and the HUD's Leave chip when nobody plays here):
+  // a run's fight goes back to the run's map, anything else (a room too: the
+  // others see this screen go) to the setup card.
+  leave() {
+    if (!this.game) return;
+    for (const id of ['roundover', 'draft', 'shop', 'matchover']) $(id).classList.add('hidden');
+    this.shopQueue = [];
+    this.shopPid = null;
+    if (this.d.run.leaveFight?.()) return;
+    this.again();
+  }
+
+  // What Leave match asks first (matchlogic.js leaveWords).
+  leaveWords() {
+    const session = this.d.online.session;
+    return leaveWords({ online: !!session, host: !!session?.isHost, run: !!this.d.run.fighting });
+  }
+
+  // The match-over card's Rematch: the same settings on a fresh seed (a new
+  // world, the same kind of world). Online and in a run it is not offered.
+  rematch() {
+    const config = this.config;
+    $('matchover').classList.add('hidden');
+    if (!config) { this.again(); return; }
+    this.toMenu();
+    this.start({ ...structuredClone(config), seed: undefined });
   }
 
   // main.js keeps its own `game` in step (deps.onGame).
@@ -186,22 +223,35 @@ export class Match {
 
   // ---------------------------------------------------------------- volley hand-off
 
-  // More than one human is planning: cover the field until the next one is ready.
-  openHandoff(p) {
+  // More than one human is planning: cover the field until the next one is
+  // ready. Between rounds the same card passes the screen to the next human's
+  // skills and armory (`words`: its title, step and text; `then`: what Ready opens).
+  openHandoff(p, words = null, then = null) {
     this.handoffOpen = true;
+    this.handoffThen = then;
     this.d.input.held.clear();
     $('handoff-card').style.borderTopColor = p.color;
     $('handoff-swatch').style.background = p.color;
-    $('handoff-title').textContent = handoffTitle(p);
-    $('handoff-step').textContent = this.hotseatStep(p, handoffDoing(this.game.turnsThisRound));
-    $('handoff-text').textContent = handoffText(this.d.touch);
+    $('handoff-title').textContent = words ? words.title : handoffTitle(p);
+    $('handoff-step').textContent = this.hotseatStep(p, words ? words.doing : handoffDoing(this.game.turnsThisRound));
+    $('handoff-text').textContent = words ? words.text : handoffText(this.d.touch);
     $('handoff').classList.remove('hidden');
   }
 
+  // Ready (or Space): the card goes, and what it held back opens.
   closeHandoff() {
     if (!this.handoffOpen) return;
     this.handoffOpen = false;
     $('handoff').classList.add('hidden');
+    const then = this.handoffThen;
+    this.handoffThen = null;
+    then?.();
+  }
+
+  // The card goes without opening anything (the match is going away).
+  dropHandoff() {
+    this.handoffThen = null;
+    this.closeHandoff();
   }
 
   hotseatStep(p, doing) { return hotseatStep(this.game.localHumans, p, doing); }
@@ -212,7 +262,8 @@ export class Match {
   // the match-over card (a boss match's standings from bossui.js).
   showRoundResult(kind) {
     const game = this.game;
-    if (!game) return;
+    // 2.2 s late (events.js): not if the match moved on meanwhile (left, a new match, the cards begun)
+    if (!game || game.phase !== kind) return;
     const d = this.d;
     const w = game.lastRoundResult.winner != null ? game.players[game.lastRoundResult.winner] : null;
     if (kind === 'matchOver') {
@@ -224,6 +275,7 @@ export class Match {
       $('mo-stats').innerHTML = statsTable(sorted);
       $('mo-awards').innerHTML = awards(game.players);
       d.online.result(game);   // the host's, for the players' records
+      $('mo-rematch').classList.toggle('hidden', !rematchOn({ online: !!d.online.session, run: !!d.run.fighting, config: this.config }));
       $('matchover').classList.remove('hidden');
       return;
     }
@@ -238,13 +290,17 @@ export class Match {
     const game = this.game;
     $('roundover').classList.add('hidden');
     this.shopQueue = game.localHumans.map((p) => p.id);
+    this.shopPid = null;
     game.openShop();
     if (game.phase === 'shop') this.nextShopper();
   }
 
-  // Each human in turn: pick a perk (if one is on offer), then shop.
+  // Each human in turn: pick a perk (if one is on offer), then shop. With two
+  // or more humans here, the hand-off card passes the screen between them
+  // first, so nobody sees the next one's kit and money (matchlogic.js needsPass).
   nextShopper() {
     const game = this.game;
+    const prev = this.shopPid;
     const pid = this.shopQueue.shift();
     this.shopPid = pid ?? null;
     $('draft').classList.add('hidden');
@@ -255,7 +311,10 @@ export class Match {
       else game.closeShop();
       return;
     }
-    if (game.draft[pid]) this.openDraftFor(pid); else this.openShopFor(pid);
+    const open = () => (game.draft[pid] ? this.openDraftFor(pid) : this.openShopFor(pid));
+    if (!needsPass(game.localHumans, prev, pid)) { open(); return; }
+    const p = game.players[pid];
+    this.openHandoff(p, { title: passTitle(p), doing: passDoing(game.round, !!game.draft[pid]), text: passText(p, !!this.d.touch) }, open);
   }
 
   // The skill tree (src/armory.js skillTreeHtml): spend skill points on the

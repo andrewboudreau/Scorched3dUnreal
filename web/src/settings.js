@@ -2,7 +2,8 @@
 // rather than every shot. main.js fills it. Each group is a tab (Audio,
 // Graphics, More); one shows at a time, and the last one picked is remembered.
 // Rows added with `pin: true` sit in the header instead (Full screen), so they
-// are there whatever tab is open. Every row reads its state
+// are there whatever tab is open, and rows with `foot: true` under the tabs
+// (Leave match, while a match is on). Every row reads its state
 // again whenever the modal opens or a row changes, so it always shows the truth
 // even when a key (M, N, - / =) changed it meanwhile.
 //
@@ -28,14 +29,16 @@ export class Settings {
     el.className = 'screen hidden';
     el.innerHTML = `
       <div class="card" role="dialog" aria-label="Settings">
-        <div class="st-head"><h2>Settings</h2><span class="st-pin"></span><button class="st-x" title="Close">&#x2715;</button></div>
+        <div class="st-head"><h2>Settings</h2><span class="st-pin"></span><button class="st-x x-close" title="Close" aria-label="Close settings">&#x2715;</button></div>
         <div class="st-tabs" role="tablist"></div>
         <div class="st-list"></div>
+        <div class="st-foot"></div>
       </div>`;
     parent.appendChild(el);
     this.list = el.querySelector('.st-list');
     this.tabs = el.querySelector('.st-tabs');
     this.pin = el.querySelector('.st-pin');
+    this.foot = el.querySelector('.st-foot');
     this.tab = null;
     try { this.tab = localStorage.getItem(TAB_KEY); } catch { /* private mode */ }
     el.querySelector('.st-x').addEventListener('click', () => this.close());
@@ -85,6 +88,7 @@ export class Settings {
 
   place(row, group) {
     if (group === 'pin') this.pin.appendChild(row.el);
+    else if (group === 'foot') this.foot.appendChild(row.el);
     else (this.groups[group] || this.groups.more || this.group('more', 'More')).appendChild(row.el);
     this.rows.push(row);
     row.refresh();
@@ -92,20 +96,53 @@ export class Settings {
 
   // An action. label: text, or a function giving it. run(): what a tap does;
   // a run that returns true leaves the modal open (a toggle you may flip back).
-  // pin: in the header, on every tab (group is then ignored).
-  add({ id, label, run, hint = '', group, pin = false }) {
+  // pin: in the header, on every tab (group is then ignored); foot: under the
+  // tabs, likewise. show(): whether the row is there at all (read on every
+  // refresh). confirm: { ask, yes, no } (or a function giving one): the first
+  // tap asks, in the row, and only its yes button runs it.
+  add({ id, label, run, hint = '', group, pin = false, foot = false, show = null, confirm = null }) {
     if (pin) group = 'pin';
+    if (foot) group = 'foot';
+    const wrap = document.createElement('div');
+    wrap.className = 'st-act-wrap';
+    wrap.dataset.id = id;
     const b = document.createElement('button');
     b.className = 'st-action';
     b.dataset.id = id;
     b.innerHTML = '<b></b><small></small>';
-    b.addEventListener('click', () => {
+    wrap.appendChild(b);
+    const go = () => {
       if (run() !== true) this.close();
       else this.render();
-    });
-    this.place({ el: b, refresh: () => {
+    };
+    let ask = null;
+    const asking = (on) => {
+      if (!ask) return;
+      ask.hidden = !on;
+      b.hidden = on;
+      if (on) ask.querySelector('.st-no').focus({ preventScroll: true });
+    };
+    if (confirm) {
+      ask = document.createElement('div');
+      ask.className = 'st-ask';
+      ask.hidden = true;
+      ask.innerHTML = '<p></p><div class="st-ask-row"><button class="st-no"></button><button class="st-yes"></button></div>';
+      ask.querySelector('.st-no').addEventListener('click', () => asking(false));
+      ask.querySelector('.st-yes').addEventListener('click', () => { asking(false); go(); });
+      wrap.appendChild(ask);
+    }
+    b.addEventListener('click', () => (ask ? asking(true) : go()));
+    this.place({ el: wrap, id, ask: () => { if (ask && !wrap.hidden) asking(true); }, reset: () => asking(false), refresh: () => {
+      wrap.hidden = show ? !show() : false;
+      if (wrap.hidden) return;   // a hidden row's words are not read (they may need what is not there yet)
       b.querySelector('b').textContent = typeof label === 'function' ? label() : label;
       b.querySelector('small').textContent = hint;
+      if (ask) {
+        const c = typeof confirm === 'function' ? confirm() : confirm;
+        ask.querySelector('p').textContent = c.ask;
+        ask.querySelector('.st-yes').textContent = c.yes;
+        ask.querySelector('.st-no').textContent = c.no || 'Stay';
+      }
     } }, group);
   }
 
@@ -173,6 +210,7 @@ export class Settings {
   render() { for (const r of this.rows) r.refresh(); }
 
   open() {
+    for (const r of this.rows) r.reset?.();
     this.render();
     this.el.classList.remove('hidden');
     this.button.classList.add('on');
@@ -181,6 +219,12 @@ export class Settings {
   close() {
     this.el.classList.add('hidden');
     this.button.classList.remove('on');
+  }
+
+  // Open with row `id`'s question already asked (the HUD's Leave chip).
+  ask(id) {
+    this.open();
+    this.rows.find((r) => r.id === id)?.ask?.();
   }
 }
 

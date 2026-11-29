@@ -312,7 +312,7 @@ class Guide {
     el.className = 'screen hidden';
     el.innerHTML = `
       <div class="g-card" role="dialog" aria-label="Guide" tabindex="-1">
-        <div class="g-head"><h2>Guide</h2><button class="g-x" type="button" aria-label="Close guide">✕</button></div>
+        <div class="g-head"><h2>Guide</h2><button class="g-x x-close" type="button" aria-label="Close guide">✕</button></div>
         <div class="g-tabs" role="tablist"></div>
         <div class="g-body"></div>
       </div>`;

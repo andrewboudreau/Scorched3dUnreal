@@ -31,7 +31,9 @@ import {
 //                   goes away (the server's stop, "Connection problem: ...",
 //                   the host leaving, a lost link) ended() says so and goes
 //                   back to the menu
-//   chat            Enter to talk (input.js opens it), in the lobby or the match
+//   chat            Enter to talk (input.js opens it), in the lobby or the match;
+//                   the lobby has its own Chat button and lines, in the room's
+//                   card rather than over it (lobbyChat)
 //   the room list   open rooms, matches being played and who else is on the
 //                   menu, polled while the setup card is up
 //
@@ -266,15 +268,39 @@ export class Online {
     const line = document.createElement('div');
     line.className = 'chat-line';
     line.innerHTML = `<b style="color:${color}">${escapeHtml(seat ? seat.name : '?')}</b> ${escapeHtml(String(e.msg.text ?? '').slice(0, 120))}`;
-    $('chat-log').appendChild(line);
-    while ($('chat-log').children.length > 6) $('chat-log').firstChild.remove();
-    setTimeout(() => line.classList.add('fade'), 14000);
-    setTimeout(() => line.remove(), 15000);
+    // In the lobby the lines stay in the room's card; in the match they float over the field, then fade.
+    const log = g ? $('chat-log') : this.lobbyChat().querySelector('.lc-log');
+    log.appendChild(line);
+    while (log.children.length > (g ? 6 : 5)) log.firstChild.remove();
+    if (g) {
+      setTimeout(() => line.classList.add('fade'), 14000);
+      setTimeout(() => line.remove(), 15000);
+    }
     this.d.sound.click();
   }
 
+  // The lobby's chat, under the room's row in the card: its last lines and a
+  // Chat button (a phone has no Enter key). Made the first time a room needs it.
+  lobbyChat() {
+    let el = $('lobby-chat');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'lobby-chat';
+    el.className = 'hidden';
+    el.innerHTML = '<div class="lc-log" aria-live="polite"></div><button id="lobby-chat-btn" type="button">Chat</button>';
+    $('net-room').after(el);
+    el.querySelector('button').addEventListener('click', () => this.openChat());
+    return el;
+  }
+
+  // The chat box: in the lobby it sits in the room's card (lobbyChat), in the
+  // match at the foot of the screen.
   openChat() {
     const el = $('chat-input');
+    const lobby = !!this.session && !this.session.game;
+    const home = lobby ? this.lobbyChat() : document.body;
+    if (el.parentElement !== home) home.insertBefore(el, lobby ? home.querySelector('#lobby-chat-btn') : null);
+    el.classList.toggle('inline', lobby);
     el.classList.remove('hidden');
     el.focus();
     this.d.input.held.clear();
@@ -303,6 +329,7 @@ export class Online {
     document.body.classList.toggle('net-guest', !session.isHost);
     $('net-entry').classList.add('hidden');
     $('net-room').classList.remove('hidden');
+    this.lobbyChat().classList.remove('hidden');
     $('net-code-show').textContent = link.code;
     $('opt-firing').value = 'volley';
     $('opt-firing').disabled = true;
@@ -352,6 +379,7 @@ export class Online {
     sessionStorage.removeItem(ROOM_KEY);
     if (this.link && !this.link.closed) this.link.leave();
     this.closeChat();
+    if ($('lobby-chat')) { $('lobby-chat').classList.add('hidden'); $('lobby-chat').querySelector('.lc-log').innerHTML = ''; }
     $('net-clock').classList.add('hidden');
     if (this.link) this.link.close();
     this.link = null;
@@ -388,8 +416,9 @@ export class Online {
     if (this.roomsBusy || document.hidden || $('setup').classList.contains('hidden')) return;
     this.roomsBusy = true;
     try {
-      // In a room you are not "on the menu", but you still see who is.
-      const data = await listRooms(this.session ? {} : { id: this.visitorId, name: $('net-name').value.trim() });
+      // In a room you are not "on the menu", but you still see who is: `away`
+      // takes this tab off the menu at once, so the list never names you.
+      const data = await listRooms(this.session ? { id: this.visitorId, away: true } : { id: this.visitorId, name: $('net-name').value.trim() });
       this.renderRooms(data);
     } catch {
       this.renderRooms(null);

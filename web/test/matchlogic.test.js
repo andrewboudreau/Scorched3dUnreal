@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   matchOrder, roundOrder, matchTitle, roundTitle, nextStep, continueText, hotseatStep, handoffTitle, handoffDoing, handoffText,
   draftDoing, draftSkipText, shopDoneText, shopOpenNote, boughtNote, standingsTable, statsTable, awards, SHOP_HINT,
+  leaveWords, spectating, needsPass, passTitle, passDoing, passText, rematchOn,
 } from '../src/matchlogic.js';
 
 const stats = (o = {}) => ({ shots: 0, hits: 0, damage: 0, kills: 0, longest: 0, probes: 0, ...o });
@@ -36,12 +37,28 @@ test('hot seat: whose go it is, the hand-off card', () => {
   assert.match(handoffText(false), /press Space to lock it in\./);
 });
 
+test('hot seat between rounds: the pass card before each human but the first', () => {
+  const a = tank(0, 'You'), b = tank(1, 'Marlow');
+  assert.equal(needsPass([a, b], null, 0), false, 'the first shopper: the round card was everyone\'s');
+  assert.equal(needsPass([a, b], 0, 1), true, 'You to Marlow');
+  assert.equal(needsPass([a, b], 1, 1), false, 'the same human, skills to armory');
+  assert.equal(needsPass([a, b], 1, null), false, 'nobody left: the round starts');
+  assert.equal(needsPass([a], null, 0), false);
+  assert.equal(needsPass([a], 0, 0), false);
+  assert.equal(passTitle(b), 'Pass to Marlow');
+  assert.equal(passDoing(1, true), 'skills and armory for round 2');
+  assert.equal(passDoing(2, false), 'armory for round 3');
+  assert.equal(hotseatStep([a, b], b, passDoing(1, true)), 'Player 2 of 2 · skills and armory for round 2');
+  assert.match(passText(b, true), /^Everyone else, look away: Marlow's kit and money are next\. Tap Ready when Marlow has the screen\.$/);
+  assert.match(passText(b, false), /Press Ready when Marlow has the keyboard/);
+});
+
 test('skills and armory lines', () => {
   assert.equal(draftDoing(3), '3 skill points to spend');
   assert.equal(draftDoing(1), '1 skill point to spend');
   assert.equal(draftDoing(0), 'all points spent');
-  assert.equal(draftSkipText(2), 'Save them · go to the armory');
-  assert.equal(draftSkipText(1), 'Save it · go to the armory');
+  assert.equal(draftSkipText(2), 'Keep 2 points for later · Armory');
+  assert.equal(draftSkipText(1), 'Keep 1 point for later · Armory');
   assert.equal(draftSkipText(0), 'Go to the armory');
   assert.equal(shopDoneText(tank(1, 'Bo'), false, 1), 'Done · pass to Bo');
   assert.equal(shopDoneText(null, true, 1), 'Done · ready for the next round');
@@ -74,4 +91,32 @@ test('awards: the best at each, only when someone earned it', () => {
   assert.match(html, /Most kills: <b style="color:#fff">Bo<\/b>, 1/);
   // Two shots are too few for the sharpshooter.
   assert.doesNotMatch(awards([tank(0, 'Cy', { stats: stats({ shots: 2, hits: 2 }) })]), /Sharpshooter/);
+});
+
+test('leave match: what it asks, offline, in a room and in a run', () => {
+  const off = leaveWords();
+  assert.equal(off.label, 'Leave match');
+  assert.match(off.ask, /menu/);
+  assert.match(leaveWords({ online: true }).ask, /others see you go.*CPU takes over/);
+  assert.match(leaveWords({ online: true, host: true }).ask, /ends for everyone/);
+  const run = leaveWords({ run: true });
+  assert.equal(run.label, 'Leave the fight');
+  assert.match(run.ask, /run map.*starts over/);
+  for (const w of [off, run, leaveWords({ online: true })]) assert.ok(w.yes && w.no);
+});
+
+test('the match-over card offers Rematch only for this screen\'s own matches', () => {
+  const config = { rounds: 3 };
+  assert.equal(rematchOn({ config }), true);
+  assert.equal(rematchOn({ online: true, config }), false, 'online, the rematch is the host\'s call');
+  assert.equal(rematchOn({ run: true, config }), false);
+  assert.equal(rematchOn({}), false, 'nothing to play again');
+});
+
+test('the Leave chip: only while nobody plays on this screen', () => {
+  const me = tank(0, 'You');
+  assert.equal(spectating(null), false);
+  assert.equal(spectating({ localHumans: [me], phase: 'aim' }), false);
+  assert.equal(spectating({ localHumans: [], phase: 'aim' }), true);
+  assert.equal(spectating({ localHumans: [], phase: 'matchOver' }), false, 'the match-over card has its own buttons');
 });

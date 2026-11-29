@@ -6,7 +6,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { checkText, suggestionContext, AREAS, CONTEXT_MAX, TEXT_MAX } from '../src/suggest.js';
+import { checkText, suggestionContext, guessArea, AREAS, CONTEXT_MAX, TEXT_MAX } from '../src/suggest.js';
 
 test('checkText wants a few characters and not too many', () => {
   assert.ok(checkText(''));
@@ -17,7 +17,18 @@ test('checkText wants a few characters and not too many', () => {
 
 test('the areas include the places the request names', () => {
   const ids = AREAS.map((a) => a.id);
-  for (const id of ['game', 'match builder', 'settings', 'other']) assert.ok(ids.includes(id), id);
+  for (const id of ['game', 'run', 'match builder', 'settings', 'other']) assert.ok(ids.includes(id), id);
+  for (const a of AREAS) assert.ok(a.id.length <= 24, `${a.id}: the server keeps 24 characters of an area`);
+});
+
+test('the area guessed from where the player was', () => {
+  assert.equal(guessArea({ setup: true }), 'match builder');
+  assert.equal(guessArea({ run: true }), 'run');
+  assert.equal(guessArea({ run: true, game: { online: false } }), 'run', 'a run\'s fight is the run\'s');
+  assert.equal(guessArea({ game: { online: true } }), 'online');
+  assert.equal(guessArea({ game: { online: false } }), 'game');
+  assert.equal(guessArea(), 'other');
+  for (const id of ['match builder', 'run', 'online', 'game', 'other']) assert.ok(AREAS.some((a) => a.id === id), id);
 });
 
 test('suggestionContext reads the match and stays small', () => {

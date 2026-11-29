@@ -232,3 +232,16 @@ test('an empty name makes no record; a visit after a name keeps it', async () =>
   assert.equal((await b.req('/api/me')).body.name, 'Ana');
   assert.equal((await b.req('/api/me', { name: '' })).body.name, '');   // clearing a name is allowed
 });
+
+test('the menu list: a visitor is on it, never in its own, and off it at once when it goes into a room (away)', async () => {
+  const b = browser();
+  const me = `menu-me-${Date.now()}`, other = `menu-other-${Date.now()}`;
+  await b.req(`/api/rooms?id=${me}&name=Ana`);
+  assert.ok((await b.req(`/api/rooms?id=${other}&name=Bo`)).body.menu.names.includes('Ana'), 'Bo sees Ana on the menu');
+  assert.ok(!(await b.req(`/api/rooms?id=${me}&name=Ana`)).body.menu.names.includes('Ana'), 'Ana is not in her own list');
+  // Ana goes into a room: off the menu at once, and still not in her own list.
+  const inRoom = (await b.req(`/api/rooms?id=${me}&away=1`)).body.menu;
+  assert.ok(!inRoom.names.includes('Ana'));
+  assert.ok(inRoom.names.includes('Bo'), 'in a room you still see who is on the menu');
+  assert.ok(!(await b.req(`/api/rooms?id=${other}&name=Bo`)).body.menu.names.includes('Ana'), 'Bo no longer sees Ana');
+});
