@@ -173,17 +173,22 @@ off screen), the wind in plan (it changes every round).
   the home bar, and it never scrolls sideways (a tank row's name box shrinks to
   fit). Inputs, selects and
   buttons are at least 44 to 48 px tall, and text inputs are 16 px so iOS does
-  not zoom. In landscape it is two columns: title, **Your name** and **Play** stay
-  put on the left, and two tabs, **Custom match** and **Online** (the last one is
-  remembered), scroll on the right. In portrait it is one column. Most people only
-  need Play. In Custom match, **Start match** stays pinned at the foot of the
-  screen while you scroll the options; in a room the tabs give way to the room's
-  lobby, with its Start pinned the same way.
-- **The match builder's checkbox groups** (Weapons, Perks, Round modifiers;
+  not zoom. In landscape it is two columns: the title and **Your name** stay
+  put on the left, and the menu scrolls on the right (the run's big button,
+  then Quick match, Custom match and Online as three tiles, then How to play),
+  kept clear of the gear. In portrait it is one column and the tiles stack.
+  Custom match and Online are pages with a 44 px **‹ Menu** back in the same
+  place. In Custom match, **Start match** stays pinned at the foot of the
+  screen while you scroll the options, on a solid band so a row under it is
+  hidden rather than cut; in a room both pages show as the room's lobby, with
+  its Start pinned the same way. In a short landscape window without
+  `body.touch` the gear moves to the top right corner while the menu is up, as
+  on a phone, so it never sits on Start.
+- **The match builder's checkbox groups** (Weapons, Skills, Round modifiers;
   `src/builder.js`) are `<details>`, shut by default, with a 44 px summary on
   touch that says "All" or "7 of 12". Open, an All box sits over a grid of
   ticks, two columns on a phone in landscape (`minmax(150px, 1fr)`), each row
-  at least 36 px tall with the name and its first line, cut with an ellipsis.
+  at least 44 px tall with the name and its first line, cut with an ellipsis.
 - **Play and Start go full screen.** On a phone, tapping Play or Start also calls
   `toggleFullscreen()` when `canFullscreen()` and not already full screen. That
   has to run inside the tap (full screen needs a user gesture), so it is in

@@ -163,21 +163,31 @@ second column beside the first. On a phone the players box sits top right.
   the camera, and the line beside it splits it for this shot: how far it
   pushes the shell right or left, and whether it carries it longer or
   shorter.
-- **The launch screen** (`src/launch.js`, `#setup`). It shows the title, one
-  **Your name** field (`#net-name`; it names your tank and your online seat) and a
-  big **Play**, which starts you against two Normal CPUs with the default
-  options (everything on, wind and terrain Random). Below it are two tabs (the
-  last one is remembered): **Online** (create a room, join with a code, the open
-  rooms; the tab shows how many are open) and **Custom match**, the match
-  builder: the tank rows (add or remove, human or CPU), Rounds, Wind, Terrain,
-  Firing and Fog of war, then three checkbox groups, **Weapons**, **Perks** and
-  **Round modifiers** (`src/builder.js`). Each group is shut by default, its
-  summary saying "All" or "7 of 12"; open, it has an All box and a grid of
-  ticks with each name and its first line. **Start match** in there starts the
-  configured match. Whether Custom was open, the options you last chose, what
+- **The launch screen** (`src/launch.js`, `#setup`; its rules in
+  `src/launchlogic.js`). It shows the title, one **Your name** field (`#net-name`;
+  it names your tank and your online seat) and a main menu. **Single player**
+  comes first: the run (below) is the big button, **Start a run** with a line on
+  what a run is, or **Continue run** with how far along it is while one is
+  saved. **Last run** and **Abandon run** sit quietly under it; Abandon takes a
+  second tap, and says the run is thrown away (it is not kept as Last run).
+  Then **More ways to play**: **Quick match** (the old Play: three rounds
+  against two Normal CPUs with the default options, everything on, wind and
+  terrain Random), **Custom match** and **Online**, then **How to play**, which
+  opens the Guide. Custom match and Online each open a page of their own with
+  a **‹ Menu** back (Escape too). The menu always opens on home; an invite link
+  (`?room=CODE`) opens Online. **Online** is rooms: create one, join with a code,
+  the open rooms (its button shows how many are open). **Custom match** is the
+  match builder: the tank rows (add or remove, human or CPU), Match, Rounds,
+  Wind, Terrain, Time of day, Edges, Firing and Fog of war, then three checkbox
+  groups, **Weapons**, **Skills** and **Round modifiers** (`src/builder.js`),
+  each with a line on what it is. Each group is shut by default, its summary
+  saying "All" or "7 of 12"; open, it has an All box and a grid of ticks with
+  each name and its first line. A boss match hides what it ignores (Rounds,
+  Terrain, Edges, the groups, every tank after your ally) and says why.
+  **Start match** starts the configured match. The options you last chose, what
   you unticked and your CPU rows are kept in localStorage (`craterfall.custom`,
   version 3: it stores what is *off*, so anything new arrives ticked), so the
-  next visit opens as you left it; Play ignores them and always uses the
+  next visit opens as you left it; Quick match ignores them and always uses the
   defaults.
   - *Wind* and *Terrain* default to **Random**: one is picked when the match
     starts (in `main.js`, never in the deterministic core) and the round banner
@@ -304,7 +314,7 @@ second column beside the first. On a phone the players box sits top right.
   tank's hits out of shots and accuracy (rangefinder probes apart), damage
   dealt (overkill not counted), kills and longest hit, plus a few awards:
   sharpshooter (at least three shots), longest hit, most damage, most kills.
-- **Online.** On the launch screen, under Play, is a live list of open rooms (and
+- **Online.** On the launch screen's Online page is a live list of open rooms (and
   matches being played, with who is in them), plus who else is on the menu
   right now. Type a name and press *Join* on a room, or *Create a room* and
   it appears in everyone's list. Tick *Private* to keep a room off the list;
@@ -560,7 +570,7 @@ second column beside the first. On a phone the players box sits top right.
   they come from the **skill tree** between rounds. Each mod is a branch:
   rank 1 (Orbital Mechanic, Sat Recon, Smoke and Mirrors, Close-In Gunner)
   gives you one at level 1, ranks 2 and 3 (Tighter Orbit, Sharper Optics, Hard
-  Light, Twin Feeds) raise it. Unticking a mod's ranks under Custom match > Perks turns it off; `?sat=` and `?orbiter=` hand
+  Light, Twin Feeds) raise it. Unticking a mod's ranks under Custom match > Skills turns it off; `?sat=` and `?orbiter=` hand
   everyone one for testing (see Testing query params). A mod you own is *ready*.
   Deploying it is your whole turn: on a phone, tap its button at the top of
   the Fire column (ORB / SAT / DCY / PD) and tap again to confirm; on a desktop press B
@@ -741,7 +751,7 @@ second column beside the first. On a phone the players box sits top right.
 - **Skill tree.** After every round each tank gets a skill point and spends
   it on the next rank of any branch (Orbital Mechanic, Sat Recon, Firepower,
   Hull, Gunnery, Supply, Chassis, Mod Tuning; `src/core/skills.js`), from the
-  perks ticked under Custom match > Perks (none ticked: no skill tree). Ranks
+  perks ticked under Custom match > Skills (none ticked: no skill tree). Ranks
   go in order and last the whole match; unspent points carry over. CPU tanks
   spend theirs at once. The screen has three tabs: **Weapons** (the weapon
   variants, below), **Mods** and **Tank** (Firepower, Hull, Gunnery, Supply,
@@ -849,7 +859,7 @@ second column beside the first. On a phone the players box sits top right.
   wins" and lists the allies by damage dealt to the boss (not wins or funds),
   then the boss (`bossStandings` in `core/boss.js`). Online, the room's tanks are the Bulwark's foes and it
   joins as the last CPU; it runs on every screen like any CPU.
-- **The run** (**Run** on the launch screen, under Play; `src/core/run.js`,
+- **The run** (**Start a run** or **Continue run**, first on the launch screen; `src/core/run.js`,
   on screen `src/runui.js`). A short solo campaign against CPUs across a map
   of stops, ending at the Bulwark. The map comes from the run's seed: six
   tiers of two or three stops, joined by paths that never cross, then the
@@ -937,7 +947,7 @@ second column beside the first. On a phone the players box sits top right.
 
   **The run's summary** (shown when it ends) has four tallies (fights won of
   tried, damage dealt, damage taken over the run, spare hulls left; **Last
-  run** under Run on the launch screen opens it again, kept in
+  run** under the run's button on the launch screen opens it again, kept in
   `craterfall.lastrun.v1`), the
   route as a small copy of the map with a tick or a cross on each fight, a row
   per stop (the world and the foes, the damage in that fight, or what a Cache
