@@ -10,6 +10,7 @@
 
 export const AREAS = [
   { id: 'game', name: 'Game' },
+  { id: 'run', name: 'Run' },
   { id: 'match builder', name: 'Match builder' },
   { id: 'settings', name: 'Settings' },
   { id: 'guide', name: 'Guide' },
@@ -20,6 +21,15 @@ export const AREAS = [
 export const TEXT_MIN = 3, TEXT_MAX = 2000;
 export const CONTEXT_MAX = 2048;   // bytes of JSON, as the server allows
 const DRAFT_KEY = 'craterfall.suggestDraft';
+
+// The best guess at where the player was, for the box's area: the setup card,
+// a run (its map, or one of its fights), an online match or any other.
+export function guessArea({ setup = false, run = false, game = null } = {}) {
+  if (setup) return 'match builder';
+  if (run) return 'run';
+  if (game) return game.online ? 'online' : 'game';
+  return 'other';
+}
 
 // Is this text worth sending? '' when it is, else why not.
 export function checkText(text) {
