@@ -264,7 +264,7 @@ body.killcam :is(.pip.probe, .pip.edge) { visibility: hidden; }
    while the tables scroll under them (the card pads 28 px, so -28 sits them flush). */
 .mo-actions { position: sticky; bottom: -28px; z-index: 1; display: flex; gap: 10px; margin: 14px -32px -28px; padding: 12px 32px 20px;
   background: rgba(18, 23, 30, .98); border-top: 1px solid var(--edge); }
-.mo-actions button { flex: 1; margin: 0; min-height: 44px; }
+#matchover .mo-actions button { flex: 1; margin: 0; min-height: 44px; }
 #mo-again { font-weight: 700; }
 #mo-rematch.hidden + #mo-again { border-color: var(--accent); color: var(--accent); }
 @media (max-height: 520px), (max-width: 600px) {
@@ -427,9 +427,9 @@ body.touch #leave-chip { right: calc(8px + env(safe-area-inset-right)); bottom: 
 .st-pin .st-action b { font-weight: 600; }
 .st-pin .st-action small { display: none; }
 .st-tabs { display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid rgba(255, 255, 255, .12); }
-.st-tab { flex: 1; min-height: 44px; padding: 8px 6px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none;
+#settings .st-tab { flex: 1; min-height: 44px; padding: 8px 6px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none;
   color: var(--muted); font-weight: 700; }
-.st-tab[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+#settings .st-tab[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
 /* Every tab sits in the same grid cell, the hidden ones invisible but still
    taking room, so the card keeps the height of the tallest and the tabs don't
    jump under your thumb when you switch. */
@@ -452,6 +452,7 @@ body.touch #leave-chip { right: calc(8px + env(safe-area-inset-right)); bottom: 
 .st-level.muted .st-mute { background: rgba(232, 85, 63, .2); border-color: rgba(232, 85, 63, .8); color: #ffb3a8; }
 .st-level.muted :is(input, output) { opacity: .35; }
 .st-action { width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 11px 14px; text-align: left; }
+#settings .st-action { min-height: 44px; }
 .st-act-wrap + .st-act-wrap { margin-top: 8px; }
 :is(.st-act-wrap, .st-action, .st-ask)[hidden] { display: none; }
 /* The foot: Leave match while a match is on, with its question asked in place. */
@@ -461,7 +462,7 @@ body.touch #leave-chip { right: calc(8px + env(safe-area-inset-right)); bottom: 
 .st-ask { padding: 10px 12px; border: 1px solid rgba(232, 85, 63, .6); border-radius: var(--r); background: rgba(232, 85, 63, .1); }
 .st-ask p { margin: 0 0 10px; font-size: 14px; line-height: 1.4; }
 .st-ask-row { display: flex; gap: 8px; }
-.st-ask-row button { flex: 1; min-height: 44px; font-weight: 700; }
+#settings .st-ask-row button { flex: 1; min-height: 44px; font-weight: 700; }
 .st-ask .st-yes { background: #b8402e; border-color: #e8553f; color: #fff; }
 .st-action small { color: var(--muted); font-weight: 400; font-size: 12px; }
 .st-toggle { display: grid; grid-template-columns: 1fr 56px; align-items: center; gap: 12px; padding: 3px 0; }

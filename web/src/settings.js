@@ -134,6 +134,7 @@ export class Settings {
     b.addEventListener('click', () => (ask ? asking(true) : go()));
     this.place({ el: wrap, id, ask: () => { if (ask && !wrap.hidden) asking(true); }, reset: () => asking(false), refresh: () => {
       wrap.hidden = show ? !show() : false;
+      if (wrap.hidden) return;   // a hidden row's words are not read (they may need what is not there yet)
       b.querySelector('b').textContent = typeof label === 'function' ? label() : label;
       b.querySelector('small').textContent = hint;
       if (ask) {

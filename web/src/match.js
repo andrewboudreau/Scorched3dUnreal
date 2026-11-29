@@ -262,7 +262,8 @@ export class Match {
   // the match-over card (a boss match's standings from bossui.js).
   showRoundResult(kind) {
     const game = this.game;
-    if (!game) return;
+    // 2.2 s late (events.js): not if the match moved on meanwhile (left, a new match, the cards begun)
+    if (!game || game.phase !== kind) return;
     const d = this.d;
     const w = game.lastRoundResult.winner != null ? game.players[game.lastRoundResult.winner] : null;
     if (kind === 'matchOver') {
