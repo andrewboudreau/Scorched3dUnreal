@@ -140,7 +140,10 @@ export function skillTabsHtml(game, p, tab) {
 // ---------------------------------------------------------------- your kit
 
 // Everything `p` holds, short: ammo, gear for next round, mods with levels, perk tags.
-export function kitHtml(game, p) {
+// `named`: a rank reads as its name ("Reinforced Hull ×2") rather than its
+// two-letter tag, and a rank that only opens a mod is left to the mod's own chip
+// (the run's screens have the room).
+export function kitHtml(game, p, { named = false } = {}) {
   const chips = [];
   for (const w of WEAPONS) {
     if (w.hidden) continue;
@@ -161,9 +164,10 @@ export function kitHtml(game, p) {
       const name = game.weaponName ? game.weaponName(p, wid) : wid;
       return `<span class="ar-chip var">${esc(name)}${up ? ' +' : ''}</span>`;
     });
-  const perks = [...new Set(p.perks || [])].filter((id) => !PERK_BY_ID[id]?.weapon).map((id) => {
+  const perks = [...new Set(p.perks || [])].filter((id) => !PERK_BY_ID[id]?.weapon && !(named && PERK_BY_ID[id]?.mods)).map((id) => {
     const k = PERK_BY_ID[id];
     const n = (p.perks || []).filter((x) => x === id).length;
+    if (k && named) return `<span class="ar-chip rank" title="${esc(k.name)}: ${esc(k.desc)}">${esc(k.name)}${n > 1 ? ` ×${n}` : ''}</span>`;
     return k ? `<span class="perk" title="${esc(k.name)}: ${esc(k.desc)}">${k.tag}${n > 1 ? `×${n}` : ''}</span>` : '';
   });
   const points = p.points > 0 ? `<span class="ar-chip pts">${p.points} skill point${p.points > 1 ? 's' : ''}</span>` : '';

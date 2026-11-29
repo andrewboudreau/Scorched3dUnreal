@@ -22,7 +22,7 @@
 
 /* ---------------------------------------------------------------- the screen */
 #run.screen { place-items: stretch; background: radial-gradient(120% 90% at 30% 20%, rgb(18, 34, 40), rgb(7, 10, 14)); backdrop-filter: none; }
-.run-wrap { display: flex; flex-direction: column; min-height: 0; height: 100%; box-sizing: border-box;
+.run-wrap { display: flex; flex-direction: column; min-height: 0; min-width: 0; width: 100%; max-width: 100%; height: 100%; box-sizing: border-box;
   padding: calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left)); }
 .run-head { display: flex; align-items: center; gap: 8px; flex: none; min-height: 44px; padding-right: 52px; flex-wrap: wrap; }
 .run-brand { font-weight: 900; letter-spacing: .18em; font-size: 13px; color: #5fd0bd; margin-right: 2px; }
@@ -134,12 +134,14 @@ svg .gate { fill: #241817; stroke: none; }
 
 /* The panel: the tapped stop, or your kit. Beside the map in landscape, under
    it in portrait. */
-.run-panel { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 14px; border-radius: var(--r-lg);
+.run-panel { min-height: 0; overflow: hidden; display: flex; flex-direction: column; padding: 12px 14px; border-radius: var(--r-lg);
   background: rgba(18, 23, 30, .92); border: 1px solid var(--edge); font-size: 13px; }
+/* The card scrolls; the Go button under it never does, so it covers nothing. */
+.run-pscroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(150, 170, 180, .4) transparent; }
 .run-mapview.portrait .run-panel { max-height: 44vh; }
 .run-panel h3 { margin: 0; font-size: 17px; }
-.run-panel .primary { margin-top: 12px; min-height: 48px; font-size: 17px; }
-.run-panel .run-gobtn { position: sticky; bottom: -12px; box-shadow: 0 -10px 14px rgba(18, 23, 30, .95); }
+.run-panel .primary { flex: none; margin-top: 10px; min-height: 48px; font-size: 17px; }
+.run-panel > .run-note { flex: none; }
 .run-ptitle { display: flex; align-items: center; gap: 10px; }
 .run-ptitle > svg { flex: none; width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
 .run-ptitle > svg .f { fill: currentColor; }
@@ -297,7 +299,11 @@ svg .gate { fill: #241817; stroke: none; }
 .run-choices { display: flex; flex-direction: column; gap: 8px; }
 .run-sheet .run-choice { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 56px; padding: 10px 14px; text-align: left;
   border-radius: var(--r); border: 1px solid rgba(210, 180, 255, .4); background: linear-gradient(180deg, rgba(210, 180, 255, .1), rgba(20, 28, 36, .9)); color: var(--text); }
-.run-sheet .run-choice:hover:not(:disabled) { border-color: #d2b4ff; background: linear-gradient(180deg, rgba(210, 180, 255, .2), rgba(20, 28, 36, .9)); }
+/* Hover only where there is a mouse: on a touch screen the last tap's spot stays "hovered" and lit the first choice before anyone chose. */
+@media (hover: hover) {
+  .run-sheet .run-choice:hover:not(:disabled) { border-color: #d2b4ff; background: linear-gradient(180deg, rgba(210, 180, 255, .2), rgba(20, 28, 36, .9)); }
+}
+.run-sheet .run-choice:active:not(:disabled) { border-color: #d2b4ff; background: linear-gradient(180deg, rgba(210, 180, 255, .2), rgba(20, 28, 36, .9)); }
 .run-choice > b { font-size: 16px; }
 .run-choice.off { opacity: .55; }
 .run-choice .why { color: #ff9a8a; font-size: 12px; }
@@ -328,8 +334,23 @@ svg .gate { fill: #241817; stroke: none; }
   .run-node.k-boss { width: 52px; height: 52px; }
   .run-node span { font-size: 9px; }
   .run-panel { padding: 8px 10px; }
-  .run-panel .run-gobtn { bottom: -8px; }   /* the panel's padding is 8 here, so the sticky Go sits flush instead of 4px under the edge */
-  .run-panel .primary { margin-top: 8px; }
+  .run-panel .primary { margin-top: 6px; min-height: 44px; }
+  .run-kdesc { display: none; }
+  .run-allies { gap: 4px; }
+  .run-ally { min-height: 40px; padding: 3px 8px; }
+  .run-sub { margin: 6px 0 2px; }
+  /* Skills, the Depot and the rest: no scrollbar eating width, the kit on one line, and the way out slim. */
+  .run-body { scrollbar-width: none; }
+  .run-sheet { padding-top: 0; }
+  .run-sheet-head { margin-bottom: 4px; gap: 8px; }
+  .run-sheet .ar-kit-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-bottom: 4px; }
+  .run-sheet .ar-kit-row .ar-chip, .run-sheet .ar-kit-row label { flex: none; }
+  .run-sheet > :is(.primary, .run-actions):last-child { box-shadow: 0 -4px 6px rgba(8, 11, 16, .8); }
+  .run-sheet > .primary:last-child { min-height: 40px; }
+  .run-actions .primary, .run-actions button { min-height: 44px; }
+  /* The header's Map button already leads back from Skills. */
+  #run:is([data-view="skills"], [data-view="depot"]) .run-sheet > .primary:last-child { display: none; }
+  #run .run-hbtn.land-only { display: inline-block; }
   .run-cards { gap: 8px; }
   .run-card { min-height: 120px; }
   .run-result { padding-top: 0; }
@@ -367,7 +388,6 @@ svg .gate { fill: #241817; stroke: none; }
   /* The tiers are only ~43 px apart on a phone, so a name under a stop would sit behind the next one: put it beside it (the field's side margins leave room on the right). */
   .run-mapview.portrait .run-node:not(.k-boss) span { top: 50%; left: 100%; margin: 0 0 0 5px; transform: translateY(-50%); }
   .run-mapview.portrait .run-panel { padding: 8px 12px; }
-  .run-mapview.portrait .run-panel .run-gobtn { bottom: -8px; }
   .run-mapview.portrait .run-kdesc { display: none; }
   .run-mapview.portrait .run-ptitle > svg { width: 26px; height: 26px; }
   .run-mapview.portrait .run-panel .primary { margin-top: 8px; }
@@ -384,4 +404,30 @@ svg .gate { fill: #241817; stroke: none; }
   .run-route li { flex-wrap: wrap; row-gap: 0; }
   .run-route .rt-dmg { order: 5; flex-basis: 100%; text-align: left; padding-left: 34px; }
   .run-launch { grid-template-columns: 1fr; }
+}
+
+/* ---------------------------------------------------------------- the playtest's fixes */
+/* A small drawing in a line of text (the Depot hint), and the Depot's mark on the map. */
+.run-note.run-depot { display: flex; align-items: center; gap: 6px; color: #b7e59a; }
+.run-dicon { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.run-node.k-depot { border-color: #6f9a52; box-shadow: 0 0 0 3px rgba(183, 229, 154, .16); }
+.run-node.k-depot span { color: #b7e59a; }
+.run-node.k-depot.gone, .run-node.k-depot.visited { box-shadow: none; }
+/* A stop you settled that was not a fight (an Event, a Cache, a Depot): a plain tick. */
+.run-node em.d { background: #5fd0bd; }
+.run-hbtn.land-only { display: none; }
+/* Every stop is at least a 44 px touch target, whatever it looks like. */
+button.run-node::before { content: ''; position: absolute; inset: -2px; border-radius: 50%; }
+/* The header's hull icons say what they are. */
+.run-hulls small { font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-right: 3px; }
+/* Ranks by name on the kit strip, and the notes on a fight's result. */
+.ar-chip.rank { border-color: rgba(143, 215, 201, .4); }
+.run-rounds { color: var(--text); }
+.run-forfeit { color: #ffcf6b; }
+.run-forfeit b { color: #ffb547; }
+/* Thin scrollbars on the run's own scrolling parts. */
+.run-body { scrollbar-width: thin; scrollbar-color: rgba(150, 170, 180, .4) transparent; }
+@media (max-height: 500px) and (orientation: landscape) {
+  .run-body { scrollbar-width: none; }
+  .run-sheet .sk-tab { min-height: 38px; padding-top: 4px; padding-bottom: 4px; }
 }

@@ -79,6 +79,19 @@ test('the kit strip lists ammo, mods with their levels and perks', () => {
   assert.match(h, /class="perk"/);
 });
 
+test('the kit strip can name its ranks instead of tagging them, and leaves a mod\'s own rank to the mod chip', () => {
+  const g = two();
+  g.start();
+  const a = g.players[0];
+  a.perks.push('orbital', 'orbitalup', 'hull', 'hull');
+  const h = kitHtml(g, a, { named: true });
+  assert.match(h, /Reinforced Hull ×2/);
+  assert.match(h, /Orbiter L2/);
+  assert.doesNotMatch(h, />RH<|>OM<|>O\+/);
+  assert.doesNotMatch(h, /Orbital Mechanic|Tighter Orbit/, 'the mod chip says it');
+  assert.doesNotMatch(h, /class="perk"/);
+});
+
 test('the armory: Standard open, Advanced locked until its round, gear, and upgrades only for owned mods', () => {
   const g = two({ rounds: 5 });
   g.start();
