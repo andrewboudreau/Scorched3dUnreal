@@ -1,24 +1,7 @@
-/* The run (src/runui.js): the Run buttons on the launch screen, and #run, the
-   run's own screen: a header (hulls, money, points), then the map or one of
-   its views (skills, cache, depot, a fight's result, the summary). Touch
-   first: it fills the screen on a phone either way round. */
-
-/* ---------------------------------------------------------------- the launch screen */
-.run-launch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
-.run-go { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-height: 52px; padding: 8px 12px; text-align: left;
-  font-weight: 800; font-size: 16px; letter-spacing: .04em; border-color: rgba(120, 200, 190, .55); color: #a9eee2;
-  background: linear-gradient(135deg, rgba(40, 110, 100, .35), rgba(30, 50, 60, .5)); }
-.run-go small { font-size: 11px; font-weight: 500; letter-spacing: 0; color: var(--muted); }
-.run-go:hover { background: linear-gradient(135deg, rgba(50, 130, 118, .45), rgba(30, 50, 60, .6)); }
-#run-new:only-of-type, .run-launch #run-new:not(.alt) { grid-column: 1 / -1; }
-.run-go.alt { border-color: var(--edge); color: var(--text); background: #26303c; }
-#run-continue { border-color: #5fd0bd; }
-.run-abandon { grid-column: 1 / -1; min-height: 40px !important; padding: 4px 10px; font-size: 12px; color: var(--muted); background: none; }
-.run-abandon:hover { color: #ff9a8a; border-color: #b6574c; background: none; }
-/* Last run: the finished run's summary again, a quiet button under the others. */
-.run-last { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-height: 44px; padding: 6px 12px; text-align: left;
-  font-size: 14px; font-weight: 700; color: var(--text); background: rgba(255, 255, 255, .04); border-color: var(--edge); }
-.run-last small { font-size: 11px; font-weight: 500; color: var(--muted); }
+/* The run (src/runui.js): #run, the run's own screen (its buttons on the launch
+   screen's menu are css/style.css): a header (back to the menu, hulls, money,
+   points), then the map or one of its views (skills, cache, depot, a fight's
+   result, the summary). Touch first: it fills the screen on a phone either way round. */
 
 /* ---------------------------------------------------------------- the screen */
 #run.screen { place-items: stretch; background: radial-gradient(120% 90% at 30% 20%, rgb(18, 34, 40), rgb(7, 10, 14)); backdrop-filter: none; }
@@ -40,7 +23,8 @@
 .run-hull svg { width: 100%; height: 100%; fill: #8fd7c9; stroke: #8fd7c9; stroke-width: 1.4; stroke-linejoin: round; }
 .run-hull.lost svg { fill: none; stroke: #6b4a4a; opacity: .8; }
 .run-hsp { flex: 1; }
-.run-hbtn { min-height: 40px; padding: 6px 12px; font-weight: 700; }
+.run-hbtn { padding: 6px 12px; font-weight: 700; }
+.run-head .run-hbtn { min-height: 44px; }   /* over body.touch button's 40 */
 .run-hbtn.hot { border-color: #8a75e6; color: #ddd3ff; }
 .run-hbtn b { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 3px; border-radius: 9px; background: #8a75e6; color: #fff; font-size: 12px; }
 .run-body { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
@@ -320,8 +304,8 @@ svg .gate { fill: #241817; stroke: none; }
 /* ---------------------------------------------------------------- small screens */
 /* A short landscape phone: a slimmer header, smaller stops, a narrower panel. */
 @media (max-height: 500px) and (orientation: landscape) {
-  .run-head { min-height: 40px; gap: 6px; }
-  .run-hbtn { min-height: 38px; padding: 4px 10px; }
+  .run-head { gap: 6px; }
+  .run-hbtn { padding: 4px 10px; }
   .run-mapview { grid-template-columns: 1fr minmax(230px, 36%); gap: 8px; }
   .run-node { width: 40px; height: 40px; }
   .run-node svg { width: 21px; height: 21px; }
@@ -383,5 +367,4 @@ svg .gate { fill: #241817; stroke: none; }
   .run-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .run-route li { flex-wrap: wrap; row-gap: 0; }
   .run-route .rt-dmg { order: 5; flex-basis: 100%; text-align: left; padding-left: 34px; }
-  .run-launch { grid-template-columns: 1fr; }
 }

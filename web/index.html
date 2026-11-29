@@ -88,23 +88,40 @@
     <div id="inset" class="hidden"><span id="inset-name"></span><span id="inset-dmg"></span></div>
   </div>
 
-  <!-- Setup screen -->
-  <div id="setup" class="screen">
+  <!-- The launch screen: a main menu (home) and two pages, Custom match and
+       Online (src/launch.js shows one; the rules are src/launchlogic.js). In an
+       online room both pages show at once, as the room's lobby. -->
+  <div id="setup" class="screen" data-view="home">
     <div class="card wide">
       <div class="launch-top">
         <h1>CRATERFALL</h1>
         <p class="sub">3D artillery on ground you can blow apart.</p>
         <label class="launch-name">Your name <input id="net-name" maxlength="14" placeholder="You" autocomplete="nickname" /></label>
-        <button id="play" class="primary" title="Start now against two Normal CPU tanks">Play</button>
-        <p class="launch-hint">against two CPU tanks</p>
       </div>
-      <!-- Custom match and Online are tabs (src/launch.js remembers which); in an online room both show, as the room's lobby. -->
-      <nav class="launch-tabs" role="tablist">
-        <button id="tab-custom" role="tab" data-tab="custom">Custom match</button>
-        <button id="tab-online" role="tab" data-tab="online">Online <span id="tab-online-count" class="tab-count"></span></button>
-      </nav>
-      <div id="online">
-        <p class="online-head">Friends on other screens: everyone aims at once, then all fire.</p>
+      <!-- The main menu: the run first (src/runui.js wires its buttons), then the other ways to play. -->
+      <section id="launch-home" class="launch-home">
+        <div class="launch-solo">
+          <h2 class="launch-label">Single player</h2>
+          <button id="run-new" class="primary launch-hero" title="A short solo campaign: fights across a map, ending at the Bulwark">Start a run<small>A solo campaign: fight across a map, then beat the boss.</small></button>
+          <button id="run-continue" class="primary launch-hero hidden">Continue run<small></small></button>
+          <div class="launch-quiet">
+            <button id="run-last" class="hidden">Last run<small></small></button>
+            <button id="run-abandon" class="hidden">Abandon run</button>
+          </div>
+          <p id="run-abandon-note" class="launch-note" role="status"></p>
+        </div>
+        <div class="launch-more">
+          <h2 class="launch-label">More ways to play</h2>
+          <div class="launch-modes">
+            <button id="play" class="launch-mode" title="Start now against two Normal CPU tanks"><b>Quick match</b><small>3 rounds against two CPU tanks</small></button>
+            <button id="tab-custom" class="launch-mode" data-view="custom"><b>Custom match</b><small>Hot seat or CPUs, every option</small></button>
+            <button id="tab-online" class="launch-mode" data-view="online"><b>Online <span id="tab-online-count" class="tab-count"></span></b><small>Play with friends</small></button>
+          </div>
+          <button id="how-to-play" class="launch-link">How to play<small>The guide: controls, weapons, skills and the run</small></button>
+        </div>
+      </section>
+      <section id="online">
+        <header class="launch-page"><button class="launch-back" data-view="home" aria-label="Back to the menu">&#8249; Menu</button><h2>Online</h2><small>Friends on their own screens: everyone aims at once, then all fire</small></header>
         <div id="net-entry">
           <div class="online-row">
             <button id="net-create" class="net-main">Create a room</button>
@@ -124,13 +141,14 @@
         <div class="rooms-head">Open rooms</div>
         <div id="net-rooms"></div>
         <div id="net-menu" class="net-note"></div>
-      </div>
+      </section>
       <section id="custom" class="custom">
+        <header class="launch-page"><button class="launch-back" data-view="home" aria-label="Back to the menu">&#8249; Menu</button><h2>Custom match</h2><small>One screen: CPUs, or friends passing it round</small></header>
         <div id="custom-body">
           <div id="setup-players"></div>
           <div class="row-buttons">
             <button id="add-player">+ Add tank</button>
-            <button id="remove-player">− Remove</button>
+            <button id="remove-player">− Remove tank</button>
           </div>
       <div class="options">
         <label title="Boss: you and your first other tank (an ally) against the Bulwark, one round in a walled arena">Match <select id="opt-match"><option value="ffa" selected>Every tank for itself</option><option value="boss">Boss: two against one</option></select></label>
@@ -141,7 +159,8 @@
         <label title="What a shell does at the edge of the arena">Edges <select id="opt-edges"><option value="open" selected>Open</option><option value="wall">Wall</option><option value="bounce">Bounce</option><option value="wrap">Wrap</option><option value="random">Random</option></select></label>
         <label>Firing <select id="opt-firing"><option value="volley" selected>Together (volley)</option><option value="turns">Take turns</option></select></label>
         <label title="You only see what is near your tank, or what a Scout Missile lights up">Fog of war <select id="opt-fog"><option value="0" selected>Off</option><option value="1">On</option></select></label>
-        <!-- Weapons, Perks and Round modifiers: checkbox groups built by src/builder.js -->
+        <p class="boss-note">A boss match is one round in a walled meadow with everything on: you and the next tank down against the Bulwark.</p>
+        <!-- Weapons, Skills and Round modifiers: checkbox groups built by src/builder.js -->
         <div id="opt-groups" class="opt-groups"></div>
       </div>
           <button id="start" class="primary">Start match</button>

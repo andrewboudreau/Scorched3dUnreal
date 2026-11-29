@@ -1,8 +1,11 @@
-// The launch (setup) screen: your name and a big Play button, then two tabs,
-// Custom match (every option) and Online (rooms). This module holds what is not
-// about the match itself: the Play defaults, remembering the Custom section
-// (which tab, last options, last tank rows) in localStorage, and full screen on
-// a phone. main.js keeps the match and the online lobby.
+// The launch (setup) screen: your name, then a main menu (the run first, then
+// Quick match, Custom match and Online) and two pages, Custom match (every
+// option) and Online (rooms), each with a way back to the menu. Which view
+// shows is #setup[data-view]; its rules are launchlogic.js. This module holds
+// what is not about the match itself: the views, the Quick match defaults,
+// remembering the Custom page (last options, last tank rows) in localStorage,
+// and full screen on a phone. setup.js and online.js keep the match and the
+// online lobby; runui.js the run's buttons.
 //
 // The pure parts (defaults, load/save) take the storage as an argument so the
 // tests can run them without a browser.
@@ -11,6 +14,7 @@ import { canFullscreen, isFullscreen, toggleFullscreen } from './settings.js';
 import { GROUPS, cleanOff, matchConditions } from './builder.js';
 import { PERKS } from './core/perks.js';
 import { bossMatch } from './core/boss.js';
+import { launchView } from './launchlogic.js';
 
 export const CUSTOM_KEY = 'craterfall.custom';
 export const NAME_KEY = 'craterfall.name';
@@ -68,15 +72,16 @@ const GONE = ['opt-twists', 'opt-sat', 'opt-orbiter', 'opt-sat-labels'];
 const emptyOff = () => Object.fromEntries(GROUPS.map((g) => [g.id, []]));
 const allIds = (id) => GROUPS.find((g) => g.id === id).items.map((it) => it.id);
 
-// {tab, opts: {selectId: value}, cpus: [{name, type}], off: {group: [ids]}},
+// {opts: {selectId: value}, cpus: [{name, type}], off: {group: [ids]}},
 // whatever the last visit left, checked. A saved value the select no longer
 // offers falls back to its default in wireLaunch; unknown ids are dropped.
+// (Saves from when Custom and Online were tabs also hold `tab`: the menu now
+// always opens on home, so it is ignored.)
 export function loadCustom(storage) {
   let raw = null;
   try { raw = JSON.parse(storage.getItem(CUSTOM_KEY) || 'null'); } catch { /* damaged: start fresh */ }
-  const out = { tab: 'custom', opts: {}, cpus: null, off: emptyOff() };
+  const out = { opts: {}, cpus: null, off: emptyOff() };
   if (!raw || typeof raw !== 'object') return out;
-  if (raw.tab === 'online') out.tab = 'online';
   const old = raw.v !== CUSTOM_VERSION;
   const was = raw.opts && typeof raw.opts === 'object' ? raw.opts : {};
   for (const [k, v] of Object.entries(was)) {
@@ -104,7 +109,7 @@ export function loadCustom(storage) {
 }
 
 export function saveCustom(storage, state) {
-  try { storage.setItem(CUSTOM_KEY, JSON.stringify({ v: CUSTOM_VERSION, tab: state.tab === 'online' ? 'online' : 'custom', opts: state.opts, cpus: state.cpus, off: state.off || emptyOff() })); } catch { /* private mode */ }
+  try { storage.setItem(CUSTOM_KEY, JSON.stringify({ v: CUSTOM_VERSION, opts: state.opts, cpus: state.cpus, off: state.off || emptyOff() })); } catch { /* private mode */ }
 }
 
 // On a phone, tapping Play or Start also fills the screen where the browser
@@ -120,12 +125,17 @@ const formOptions = () => Object.fromEntries([...document.querySelectorAll('#set
 
 export const humanName = () => $('net-name').value.trim().slice(0, 14);
 
-// Show one tab of the launch screen: 'custom' or 'online'.
-export function showLaunchTab(tab) {
-  const id = tab === 'online' ? 'online' : 'custom';
-  $('setup').dataset.tab = id;
-  for (const t of document.querySelectorAll('.launch-tabs [role=tab]')) t.setAttribute('aria-selected', String(t.dataset.tab === id));
+// Show one view of the launch screen: 'home' (the menu), 'custom' or 'online'
+// (launchlogic.js LAUNCH_VIEWS), from its top.
+export function showLaunchView(view) {
+  const v = launchView(view);
+  const el = $('setup');
+  if (el.dataset.view === v) return;
+  el.dataset.view = v;
+  el.querySelector('.card').scrollTop = 0;
 }
+
+export const launchViewNow = () => launchView($('setup').dataset.view);
 
 // Wire the screen up: fill the Custom section from the last visit, keep the
 // name field and the first tank row as one name, and save the Custom state as
@@ -139,8 +149,22 @@ export function wireLaunch({ rows, render, builder }) {
   }
   builder?.setOff(saved.off);
   if (saved.cpus) rows.splice(1, rows.length, ...saved.cpus);
+  // A boss match ignores Rounds, Terrain, Edges, the groups and every tank
+  // after your ally (customBoss): #setup[data-match] lets the CSS hide them.
+  const match = () => { $('setup').dataset.match = $('opt-match').value; };
+  match();
+  $('opt-match').addEventListener('change', match);
+  $('how-to-play')?.addEventListener('click', () => import('./guide.js').then((m) => m.openGuide()));
 
-  showLaunchTab(saved.tab);
+  // The menu's buttons that open a page (Custom match, Online) and the pages'
+  // ‹ Menu. The view is not remembered: the menu opens on home (index.html),
+  // or on Online for an invite link (online.js).
+  for (const b of document.querySelectorAll('#setup button[data-view]')) b.addEventListener('click', () => showLaunchView(b.dataset.view));
+  // Escape on a page goes back to the menu (not in a room: Leave does that).
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || $('setup').classList.contains('hidden') || document.body.classList.contains('net-lobby')) return;
+    if (launchViewNow() !== 'home' && !['INPUT', 'SELECT'].includes(e.target.tagName)) showLaunchView('home');
+  });
 
   const name = () => { rows[0].name = humanName() || 'You'; };
   name();
@@ -148,9 +172,8 @@ export function wireLaunch({ rows, render, builder }) {
 
   const save = () => {
     if (document.body.classList.contains('net-lobby')) return;   // a room's tanks are not your custom match
-    saveCustom(localStorage, { tab: $('setup').dataset.tab, opts: formOptions(), cpus: rows.slice(1), off: builder?.getOff() });
+    saveCustom(localStorage, { opts: formOptions(), cpus: rows.slice(1), off: builder?.getOff() });
   };
-  for (const t of document.querySelectorAll('.launch-tabs [role=tab]')) t.addEventListener('click', () => { showLaunchTab(t.dataset.tab); save(); });
   // After the rows' own handlers (they sit lower in the tree and run first).
   $('custom-body').addEventListener('change', save);
   $('custom-body').addEventListener('input', save);

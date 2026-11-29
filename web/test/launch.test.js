@@ -27,24 +27,24 @@ test('Play starts you against two Normal CPUs with the default options', () => {
   assert.deepEqual(defaultMatch('', undefined, { satellite: 'all', level: 2 }).lab.satellite, 'all', 'the testing query string can hand out mods');
 });
 
-test('Custom starts shut with nothing remembered', () => {
-  assert.deepEqual(loadCustom(store()), { tab: 'custom', opts: {}, cpus: null, off: noneOff });
+test('Custom starts with nothing remembered', () => {
+  assert.deepEqual(loadCustom(store()), { opts: {}, cpus: null, off: noneOff });
 });
 
-test('Custom round-trips the tab, options, CPU rows and what is off', () => {
+test('Custom round-trips the options, CPU rows and what is off', () => {
   const s = store();
   const off = { weapons: ['flak', 'scout'], perks: ['double'], modifiers: ['gale'] };
-  saveCustom(s, { tab: 'online', opts: { 'opt-rounds': '5', 'opt-fog': '1', 'opt-wind': '1.5' }, cpus: [{ name: 'Vex', type: 'hard' }], off });
+  saveCustom(s, { opts: { 'opt-rounds': '5', 'opt-fog': '1', 'opt-wind': '1.5' }, cpus: [{ name: 'Vex', type: 'hard' }], off });
   assert.equal(JSON.parse(s.getItem(CUSTOM_KEY)).v, CUSTOM_VERSION);
   const c = loadCustom(s);
-  assert.equal(c.tab, 'online');
+  assert.equal(c.tab, undefined, 'the view is not remembered: the menu opens on home');
   assert.deepEqual(c.opts, { 'opt-rounds': '5', 'opt-fog': '1', 'opt-wind': '1.5' }, 'a chosen Gusty is kept now');
   assert.deepEqual(c.cpus, [{ name: 'Vex', type: 'hard' }]);
   assert.deepEqual(c.off, off);
 });
 
 test('damaged or hostile saved state is ignored piece by piece', () => {
-  assert.deepEqual(loadCustom(store({ [CUSTOM_KEY]: '{not json' })), { tab: 'custom', opts: {}, cpus: null, off: noneOff });
+  assert.deepEqual(loadCustom(store({ [CUSTOM_KEY]: '{not json' })), { opts: {}, cpus: null, off: noneOff });
   const c = loadCustom(saved({
     v: CUSTOM_VERSION,
     tab: 'yes',
@@ -52,7 +52,7 @@ test('damaged or hostile saved state is ignored piece by piece', () => {
     cpus: [{ name: 'A', type: 'human' }, { name: 'B', type: 'easy' }, 7, { name: 9, type: 'easy' }],
     off: { weapons: ['shell', 'nuke', 'flak', 7], perks: 'all', modifiers: ['soft', 'soft'] },
   }));
-  assert.equal(c.tab, 'custom');
+  assert.equal(c.tab, undefined, 'a tab from when Custom and Online were tabs is ignored');
   assert.deepEqual(c.opts, { 'opt-wind': '0' });
   assert.deepEqual(c.cpus, [{ name: 'B', type: 'easy' }]);
   assert.deepEqual(c.off, { weapons: ['flak'], perks: [], modifiers: ['soft'] }, 'unknown ids and the Shell are dropped');

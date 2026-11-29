@@ -2,7 +2,8 @@ import { PLAYER_COLORS } from './core/game.js';
 import { Session, winnerSeat } from './core/netplay.js';
 import { RoomLink, listRooms } from './net.js';
 import { profile } from './profile.js';
-import { showLaunchTab } from './launch.js';
+import { showLaunchView } from './launch.js';
+import { startView } from './launchlogic.js';
 import { escapeHtml } from './hudlogic.js';
 import {
   NET_CLOCK, clockFor, clockStep, clockShows, clockText, waitText, joinError, startLabel, lobbyNote, roomsHtml, openRoomsCount, menuLine, lobbyMessage, lobbyCpuRows,
@@ -73,7 +74,7 @@ export class Online {
       this.goOnline('join');
     });
     setInterval(() => this.refreshRooms(), 4000);
-    $('tab-online').addEventListener('click', () => this.refreshRooms());   // fresh the moment the tab opens
+    $('tab-online').addEventListener('click', () => this.refreshRooms());   // fresh the moment the page opens
     this.refreshRooms();
 
     $('net-ended-ok').onclick = () => {
@@ -112,7 +113,7 @@ export class Online {
         this.enterRoom(true);
       } else if (code) {
         $('net-code').value = code.toUpperCase().slice(0, 4);
-        showLaunchTab('online');
+        showLaunchView(startView({ invite: true }));
         $('net-note').textContent = 'You have an invite: type your name and press Join with code.';
       }
     }
@@ -162,7 +163,10 @@ export class Online {
     link.onEntry = (e) => this.session.receive(e);
     link.onCaughtUp = () => this.session.caughtUp();
     link.onLost = () => this.ended('The connection to the room was lost (it may have expired, or the server restarted).');
-    history.replaceState(null, '', `?room=${link.code}`);
+    const q = new URLSearchParams(location.search);   // the invite link, keeping ?mobile=1 and the other flags
+    q.set('room', link.code);
+    history.replaceState(null, '', `?${q}`);
+    showLaunchView('online');   // so leaving the room lands on the Online page, where its note shows
     this.lobbySig = '';
     this.lobbySent = '';
     this.lobbyPend = null;
@@ -321,7 +325,7 @@ export class Online {
     document.querySelectorAll('.pname').forEach((el) => el.addEventListener('input', () => { rows[el.dataset.i].name = el.value; }));
     document.querySelectorAll('.ptype').forEach((el) => el.addEventListener('change', () => { rows[el.dataset.i].type = el.value; this.lobbySig = ''; }));
     $('add-player').textContent = '+ Add CPU';
-    $('remove-player').textContent = '- Remove CPU';
+    $('remove-player').textContent = '− Remove CPU';
     $('add-player').disabled = seats.length + cpus.length >= 6;
     $('remove-player').disabled = !cpus.length;
     const n = seats.length + cpus.length;
@@ -357,9 +361,11 @@ export class Online {
     $('net-wait').classList.add('hidden');
     $('net-note').textContent = '';
     $('add-player').textContent = '+ Add tank';
-    $('remove-player').textContent = '- Remove tank';
+    $('remove-player').textContent = '− Remove tank';
     $('start').disabled = false;
-    history.replaceState(null, '', location.pathname);
+    const q = new URLSearchParams(location.search);   // keep ?mobile=1 and the other flags
+    q.delete('room');
+    history.replaceState(null, '', location.pathname + (q.size ? `?${q}` : ''));
     this.roomsSig = '';
     this.refreshRooms();
   }

@@ -1,5 +1,5 @@
-// The run on screen (the rules are in core/run.js): the Run and Continue
-// buttons on the launch screen, and the run's own screen (#run) with its views:
+// The run on screen (the rules are in core/run.js): Start a run and Continue
+// run on the launch screen's menu, and the run's own screen (#run) with its views:
 //
 //   map      the stops in tiers (left to right in landscape, top to bottom in
 //            portrait) joined by paths, and a panel with the tapped stop's
@@ -23,6 +23,7 @@ import {
   runSummary, stopDetails, rewardWords, startFight, fightCutOff, runProgress, allyWords, bossWords, rewardItems, variantSwaps, fightStats,
   applyEvent, eventCard, nextWords, rewardNow, saveLastRun, loadLastRun,
 } from './core/run.js';
+import { runLaunch } from './launchlogic.js';
 import { BOSS } from './core/boss.js';
 import { WEAPON_BY_ID } from './core/weapons.js';
 import { runCues, offerCue } from './sfxmap.js';
@@ -122,26 +123,25 @@ export class RunUI {
 
   // ---------------------------------------------------------------- the launch screen
 
+  // The menu's Single player block (index.html #launch-home): Start a run or
+  // Continue run as the headline, Last run and Abandon run quieter under it.
+  // What shows and what it says is launchlogic.js runLaunch.
   buildLaunch() {
-    const top = document.querySelector('#setup .launch-top');
-    if (!top) return;
-    const row = this.launch = document.createElement('div');
-    row.className = 'run-launch';
-    row.innerHTML = `
-      <button id="run-new" class="run-go" title="A short solo campaign: fights across a map, ending at the Bulwark">Run<small>fights on a map, then the boss</small></button>
-      <button id="run-continue" class="run-go hidden">Continue run<small></small></button>
-      <button id="run-abandon" class="run-abandon hidden">Abandon</button>
-      <button id="run-last" class="run-last hidden">Last run<small></small></button>`;
-    const hint = top.querySelector('.launch-hint');
-    (hint || top.lastElementChild).after(row);
-    row.querySelector('#run-new').onclick = () => {
-      if (this.live() && !this.confirmNew) { this.confirmNew = true; this.refreshLaunch(); return; }
-      this.newRun();
-    };
-    row.querySelector('#run-continue').onclick = () => { this.begin(); this.open(); };
-    row.querySelector('#run-last').onclick = () => this.showLast();
-    row.querySelector('#run-abandon').onclick = () => {
-      if (!this.confirmAbandon) { this.confirmAbandon = true; this.refreshLaunch(); setTimeout(() => { this.confirmAbandon = false; this.refreshLaunch(); }, 3000); return; }
+    const block = this.launch = document.querySelector('#setup .launch-solo');
+    if (!block) return;
+    const $ = (id) => block.querySelector(id);
+    $('#run-new').onclick = () => this.newRun();
+    $('#run-continue').onclick = () => { this.begin(); this.open(); };
+    $('#run-last').onclick = () => this.showLast();
+    $('#run-abandon').onclick = () => {
+      if (!this.confirmAbandon) {
+        this.confirmAbandon = true;
+        this.refreshLaunch();
+        clearTimeout(this.abandonTimer);
+        this.abandonTimer = setTimeout(() => { this.confirmAbandon = false; this.refreshLaunch(); }, 4000);
+        return;
+      }
+      clearTimeout(this.abandonTimer);
       this.confirmAbandon = false;
       clearRun(localStorage);
       this.state = null;
@@ -150,10 +150,9 @@ export class RunUI {
     this.refreshLaunch();
   }
 
-  // A fresh run on a new seed (the launch screen's Run, the summary's New run).
+  // A fresh run on a new seed (the launch screen's Start a run, the summary's New run).
   newRun() {
     this.begin();
-    this.confirmNew = false;
     this.state = startRun((Math.random() * 1e9) >>> 0, this.name() || 'You');
     this.sel = null;
     this.save();
@@ -164,30 +163,17 @@ export class RunUI {
 
   refreshLaunch() {
     if (!this.launch) return;
-    const live = this.live();
+    const w = runLaunch(this.state, this.finished, { confirmAbandon: this.confirmAbandon });
     const $ = (id) => this.launch.querySelector(id);
-    $('#run-continue').classList.toggle('hidden', !live);
-    $('#run-abandon').classList.toggle('hidden', !live);
-    $('#run-abandon').textContent = this.confirmAbandon ? 'Tap again to abandon' : 'Abandon';
-    $('#run-new').classList.toggle('alt', live);
-    $('#run-new').innerHTML = live
-      ? (this.confirmNew ? 'New run?<small>tap again: the run in progress ends</small>' : 'New run<small>start a fresh map</small>')
-      : 'Run<small>fights on a map, then the boss</small>';
-    const last = this.finished;
-    $('#run-last').classList.toggle('hidden', !last);
-    if (last) {
-      const sum = runSummary(last);
-      const f = sum.fights.won + sum.fights.lost;
-      $('#run-last small').textContent = `${last.over === 'won' ? 'won' : `lost at stop ${runProgress(last).n}`} · ${sum.fights.won} of ${f} fight${f === 1 ? '' : 's'} won`;
-    }
-    if (live) {
-      const s = this.state;
-      const pr = runProgress(s);
-      $('#run-continue small').textContent = fightCutOff(s)
-        ? `stop ${pr.n} of ${pr.of} · its fight starts over`
-        : `stop ${pr.n} of ${pr.of} · ${s.hulls} spare hull${s.hulls === 1 ? '' : 's'}`;
-    }
-    if (this.confirmNew) setTimeout(() => { this.confirmNew = false; this.refreshLaunch(); }, 3000);
+    $('#run-new').classList.toggle('hidden', w.headline !== 'new');
+    $('#run-continue').classList.toggle('hidden', w.headline !== 'continue');
+    $('#run-continue small').textContent = w.progress;
+    $('#run-abandon').classList.toggle('hidden', !w.abandon);
+    $('#run-abandon').textContent = w.abandon || '';
+    $('#run-abandon').classList.toggle('armed', !!this.confirmAbandon);
+    $('#run-abandon-note').textContent = w.note;
+    $('#run-last').classList.toggle('hidden', !w.last);
+    $('#run-last small').textContent = w.last || '';
   }
 
   // ---------------------------------------------------------------- the run's screen
@@ -247,15 +233,19 @@ export class RunUI {
     const pts = k.points > 0;
     const back = this.view === 'skills' ? '<button class="run-hbtn" data-act="map">Map</button>' : '';
     const pr = runProgress(s);
+    // Back to the main menu from every view, first in the header like the launch
+    // screen's pages. The run is saved after every step, so Continue picks it up
+    // where it was; a finished run's menu ends it (it is kept under Last run).
+    const menu = this.reviewing ? 'closelast' : s.over ? 'end' : 'menu';
     this.head.innerHTML = `
+      <button class="run-hbtn launch-back" data-act="${menu}" aria-label="Back to the menu">&#8249; Menu</button>
       <span class="run-brand">RUN</span>
       <span class="run-prog" title="${esc(pr.text)}"><span class="long">Stop <b>${pr.n}</b> of ${pr.of}<i> · ${esc(pr.name)}</i></span><span class="short"><b>${pr.n}</b>/${pr.of}</span></span>
       <span class="run-stat run-hulls" title="Spare hulls: a lost fight costs one">${hulls}</span>
       <span class="run-stat run-money" title="Money: spend it at a Depot">$${k.money}</span>
       <span class="run-stat run-pts${pts ? ' on' : ''}" title="Skill points">${k.points} pt${k.points === 1 ? '' : 's'}</span>
       <span class="run-hsp"></span>
-      ${back}${this.view === 'map' && !s.over ? `<button class="run-hbtn${pts ? ' hot' : ''}" data-act="skills">Skills${pts ? ` <b>${k.points}</b>` : ''}</button>` : ''}
-      ${this.view === 'map' || this.view === 'skills' ? '<button class="run-hbtn" data-act="menu">Menu</button>' : ''}`;
+      ${back}${this.view === 'map' && !s.over ? `<button class="run-hbtn${pts ? ' hot' : ''}" data-act="skills">Skills${pts ? ` <b>${k.points}</b>` : ''}</button>` : ''}`;
   }
 
   // ---------------------------------------------------------------- the map

@@ -162,10 +162,13 @@ export function parseTestParams(search) {
 // always has something to fire).
 export const GROUPS = [
   { id: 'weapons', name: 'Weapons', items: WEAPONS.filter((w) => !w.hidden).map((w) => ({ id: w.id, name: w.name, desc: w.desc || '', locked: !!w.infinite })),
+    hint: 'What can be bought and fired',
     note: 'The Shell is always on. A weapon that is off is not in the armory, starting kits, perk hand-outs or the CPUs’ hands.' },
-  { id: 'perks', name: 'Perks', items: PERKS.map((p) => ({ id: p.id, name: p.name, desc: p.desc || '' })),
+  { id: 'perks', name: 'Skills', items: PERKS.map((p) => ({ id: p.id, name: p.name, desc: p.desc || '' })),
+    hint: 'The skill tree: ranks taken between rounds',
     note: 'These are the ranks of the skill tree. Mods come only from their branches: with Orbital Mechanic or Sat Recon off, nobody gets that mod. With every perk off there is no skill tree.' },
   { id: 'modifiers', name: 'Round modifiers', items: MODIFIERS.map((m) => ({ id: m.id, name: m.name, desc: m.desc || '' })),
+    hint: 'A twist rolled for each round, like low gravity',
     note: 'One is rolled each round, never the same twice running. With the wind on Calm, Gale and Dead calm sit out. With all off, every round is plain.' },
 ];
 export const GROUP_BY_ID = Object.fromEntries(GROUPS.map((g) => [g.id, g]));
@@ -215,7 +218,7 @@ export class MatchBuilder {
     this.off = Object.fromEntries(GROUPS.map((g) => [g.id, new Set()]));
     root.innerHTML = GROUPS.map((g) => `
       <details class="pick" data-group="${g.id}">
-        <summary><span class="pick-name">${esc(g.name)}</span><span class="pick-count"></span></summary>
+        <summary><span class="pick-name">${esc(g.name)}<small>${esc(g.hint)}</small></span><span class="pick-count"></span></summary>
         <div class="pick-body">
           <label class="pick-item pick-all"><input type="checkbox" data-all><span><b>All</b></span></label>
           <div class="pick-grid">${g.items.map((it) => `

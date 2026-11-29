@@ -268,9 +268,6 @@ table.stats td, table.stats th { padding: 3px 6px; text-align: right; }
 table.stats td:nth-child(2), table.stats th:nth-child(2) { text-align: left; }
 
 /* Online: the lobby on the setup card, and who the game is waiting for. */
-#online { margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.1); }
-.online-head { font-weight: 700; margin-bottom: 8px; }
-.online-head small { display: block; font-weight: 400; color: #9aa6b2; margin-top: 2px; }
 .online-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .online-row input { width: 130px; }
 #net-code { width: 70px; text-transform: uppercase; letter-spacing: .15em; }
@@ -295,7 +292,7 @@ body.net-guest #setup .row-buttons, body.net-guest #setup .options, body.net-gue
 .room-count { color: #9aa6b2; font-size: 13px; }
 .room-tag { font-size: 12px; color: #ffd166; }
 .room-empty { color: #9aa6b2; font-size: 13px; }
-.net-private { display: inline-flex; gap: 4px; align-items: center; font-size: 13px; color: #9aa6b2; }
+.net-private { display: inline-flex; gap: 6px; align-items: center; min-height: 44px; padding: 0 6px; cursor: pointer; font-size: 13px; color: #9aa6b2; }
 .net-private input { width: auto; }
 .tank-label.ghost { opacity: .8; font-style: italic; }
 .tank-label.ghost small { display: block; font-size: 11px; color: #9aa6b2; font-style: normal; white-space: nowrap; }
@@ -600,17 +597,18 @@ body.touch #boss-bar .bb-mark { font-size: 12px; }
 
 /* The Custom match checkbox groups (src/builder.js): Weapons, Perks, Round
    modifiers. Each is shut by default, its summary saying "All" or "7 of 12";
-   open, an All box over a compact grid, every box a tap target of 36 px or more. */
+   open, an All box over a compact grid, every box a tap target of 44 px or more. */
 .opt-groups { flex: 1 1 100%; display: flex; flex-direction: column; gap: 8px; }
 .pick { border: 1px solid var(--edge); border-radius: var(--r); background: rgba(255, 255, 255, .025); }
-.pick > summary { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; cursor: pointer; list-style: none; font-weight: 700; font-size: 14px; }
+.pick > summary { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; cursor: pointer; list-style: none; font-weight: 700; font-size: 14px; }
 .pick > summary::-webkit-details-marker { display: none; }
 .pick > summary::after { content: ''; width: 8px; height: 8px; border-right: 2px solid #9aa6b2; border-bottom: 2px solid #9aa6b2; transform: rotate(45deg); margin: -4px 2px 0 0; transition: transform .15s; }
 .pick[open] > summary::after { transform: rotate(-135deg); margin-top: 4px; }
-.pick-name { flex: 1; }
+.pick-name { flex: 1; display: flex; flex-direction: column; padding: 4px 0; }
+.pick-name small { font-weight: 400; font-size: 12px; color: var(--muted); }
 .pick-count { font-weight: 500; font-size: 12px; color: var(--muted); }
 .pick-body { padding: 0 10px 10px; }
-.options .pick-item { flex-direction: row; align-items: center; gap: 8px; min-height: 36px; padding: 2px 6px; border-radius: 6px; color: var(--text); font-size: 13px; cursor: pointer; min-width: 0; }
+.options .pick-item { flex-direction: row; align-items: center; gap: 8px; min-height: 44px; padding: 2px 6px; border-radius: 6px; color: var(--text); font-size: 13px; cursor: pointer; min-width: 0; }
 .options .pick-item:hover { background: rgba(255, 255, 255, .05); }
 .pick-item input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: #ff9a3c; }
 .pick-item span { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
@@ -635,52 +633,97 @@ body.touch #setup .pick-grid { grid-template-columns: repeat(auto-fill, minmax(1
 body.touch .survey-tag { font-size: 9px; padding: 0 3px; }
 body.killcam .survey-tag, body.killcam .survey-legend { display: none; }
 
-/* The launch screen (index.html #setup): your name, Play, Play online, then a
-   collapsed Custom match. src/launch.js remembers whether Custom was open. */
+/* The launch screen (index.html #setup; src/launch.js, rules in
+   src/launchlogic.js): the title and your name, then one view, #setup[data-view]:
+   home (the menu: the run first, then More ways to play), custom or online,
+   each page with a ‹ Menu back to home. In an online room both pages show at
+   once as the room's lobby: the room bar, then its tanks and options. */
 .launch-top .sub { margin-bottom: 14px; }
 .launch-name { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 12px; }
 .launch-name input { font-size: 16px; padding: 10px 12px; color: var(--text); }
-#play { font-size: 22px; letter-spacing: .06em; padding: 14px 22px; min-height: 58px; margin-top: 12px; }
-.launch-hint { margin: 6px 0 0; text-align: center; font-size: 12px; color: var(--muted); }
-/* Custom match and Online are tabs (src/launch.js sets #setup[data-tab]). In
-   a room both show: the room bar, then its tanks and options. */
-.launch-tabs { display: flex; gap: 4px; margin: 4px 0 14px; border-bottom: 1px solid rgba(255, 255, 255, .12); }
-.launch-tabs button { flex: 1; min-height: 44px; background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0;
-  margin-bottom: -1px; font-weight: 700; font-size: 15px; color: var(--muted); }
-.launch-tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
-.tab-count:not(:empty) { display: inline-block; min-width: 18px; margin-left: 4px; padding: 1px 6px; border-radius: 9px; font-size: 12px;
+body:not(.net-lobby) #setup:not([data-view="home"]) #launch-home,
+body:not(.net-lobby) #setup:not([data-view="custom"]) #custom,
+body:not(.net-lobby) #setup:not([data-view="online"]) #online,
+body.net-lobby #launch-home { display: none; }
+#launch-home, #setup #online, #setup .custom { margin-top: 18px; }
+body.net-lobby #setup .custom { margin-top: 8px; }
+/* The menu's group headings: small capitals over each group. */
+.launch-label { margin: 18px 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.launch-solo > .launch-label { margin-top: 0; }
+/* Single player: the run is the headline (Start a run, or Continue run),
+   Last run and Abandon run quiet under it (src/runui.js). */
+#setup .launch-hero { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; min-height: 66px; margin-top: 0;
+  padding: 10px 18px; text-align: left; font-size: 22px; letter-spacing: .03em; line-height: 1.15; }
+.launch-hero small { font-size: 13px; font-weight: 600; letter-spacing: 0; line-height: 1.25; color: #fff; text-shadow: 0 1px 2px rgba(80, 20, 0, .45); }
+.launch-quiet { display: flex; gap: 8px; margin-top: 8px; }
+.launch-quiet:not(:has(button:not(.hidden))) { display: none; }
+.launch-quiet button { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; min-height: 44px; padding: 5px 12px;
+  text-align: left; font-size: 13px; font-weight: 600; color: var(--text); background: rgba(255, 255, 255, .03); }
+.launch-quiet button small { font-size: 11px; font-weight: 400; color: var(--muted); }
+#run-last { flex: 1; min-width: 0; }
+#run-abandon { flex: none; margin-left: auto; color: var(--muted); }
+/* How to play: the Guide (src/guide.js), quiet under the ways to play. */
+#setup .launch-link { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 10px; width: 100%; min-height: 44px; margin-top: 8px; padding: 6px 12px;
+  text-align: left; font-size: 14px; font-weight: 700; background: none; }
+.launch-link small { font-size: 12px; font-weight: 400; color: var(--muted); }
+.launch-link:hover { border-color: rgba(255, 181, 71, .55); }
+#run-abandon:hover, #run-abandon.armed { color: #ff9a8a; border-color: #b6574c; background: rgba(182, 87, 76, .12); }
+.launch-note { margin: 6px 0 0; font-size: 13px; color: #ff9a8a; text-align: right; }
+.launch-note:empty { display: none; }
+/* More ways to play: Quick match, Custom match, Online, as three tiles. */
+.launch-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+#setup .launch-mode { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 62px; padding: 8px 12px; text-align: left; }
+.launch-mode b { font-size: 15px; }
+.launch-mode small { font-size: 12px; line-height: 1.25; color: var(--muted); }
+.launch-mode:hover { border-color: rgba(255, 181, 71, .55); }
+.tab-count:not(:empty) { display: inline-block; min-width: 18px; margin-left: 4px; padding: 1px 6px; border-radius: 9px; font-size: 12px; text-align: center;
   background: var(--accent); color: #111; }
-body:not(.net-lobby) #setup[data-tab="custom"] #online, body:not(.net-lobby) #setup[data-tab="online"] #custom { display: none; }
-body.net-lobby .launch-tabs { display: none; }
-#setup #online { margin-top: 0; padding-top: 0; border-top: 0; }
-#online .online-head { font-weight: 400; font-size: 13px; color: var(--muted); margin: 0 0 12px; }
+/* A page's header: ‹ Menu, its title, a line on what it is for. The run's
+   screen uses the same back button (src/runui.js). */
+.launch-page { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; row-gap: 4px; margin-bottom: 14px; }
+.launch-page h2 { margin: 0; font-size: 20px; }
+.launch-page small { flex-basis: 100%; font-size: 13px; color: var(--muted); }
+.launch-back { min-height: 44px; padding: 6px 14px 6px 10px; font-weight: 700; white-space: nowrap; background: rgba(255, 255, 255, .04); }
+.launch-back:hover { border-color: var(--accent); color: var(--accent); background: rgba(255, 255, 255, .06); }
+body.net-lobby #setup .launch-back, body.net-lobby #custom .launch-page { display: none; }
+/* Online. */
 #net-entry { display: flex; flex-direction: column; gap: 10px; }
 #online .net-main { border-color: var(--accent); color: var(--accent); font-weight: 700; padding-inline: 18px; }
 #net-code { width: 100px; text-align: center; }
-.rooms-head { margin: 16px 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.rooms-head { margin: 16px 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 body.net-lobby .rooms-head { display: none; }
 .net-note:empty { min-height: 0; margin: 0; }
-.custom { margin-top: 0; }
+/* Custom match. */
 #custom-body { padding: 0; }
+#setup .options > label:has(#opt-match) { grid-column: span 2; }   /* its choices are long */
+.boss-note { display: none; grid-column: 1 / -1; margin: 0; font-size: 13px; color: var(--muted); }
+/* A boss match ignores these (launch.js customBoss): one round, a walled
+   meadow, everything on, and only the first tank after you, as your ally. */
+#setup[data-match="boss"] .boss-note { display: block; }
+#setup[data-match="boss"] .options > label:is(:has(#opt-rounds), :has(#opt-hills), :has(#opt-edges)),
+#setup[data-match="boss"] #opt-groups,
+body:not(.net-lobby) #setup[data-match="boss"] :is(.row-buttons, #setup-players > :nth-child(n+3)) { display: none; }
+#setup .card { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .22) transparent; }
 #setup .options { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px 14px; }
 #setup .options select { width: 100%; min-width: 0; }
 #setup .opt-groups { grid-column: 1 / -1; }
 #setup .row-buttons { margin: 6px 0 14px; }
-#setup .row-buttons button { min-height: 40px; padding: 6px 14px; font-size: 14px; }
+#setup .row-buttons button { min-height: 44px; padding: 6px 14px; font-size: 14px; }
 /* Start stays in reach at the foot of the screen while you scroll the options
    (it sticks inside the scroller's bottom padding, clear of the home bar). */
-#custom-body #start { position: sticky; bottom: 0; z-index: 2; margin-top: 14px; box-shadow: 0 -12px 18px rgba(8, 11, 16, .85); }
+/* A solid band above and below it, so a row it stops over is hidden, not half shown. */
+#custom-body #start { position: sticky; bottom: 0; z-index: 2; min-height: 44px; margin-top: 14px;
+  box-shadow: 0 -10px 0 rgb(13, 17, 23), 0 16px 0 rgb(13, 17, 23), 0 -24px 14px rgba(13, 17, 23, .85); }
 .pname-fixed { display: flex; flex-direction: column; padding: 4px 2px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pname-fixed small { font-weight: 400; font-size: 11px; color: #9aa6b2; }
-/* In a room the Custom section is the lobby, under the room bar; no Play. */
-body.net-lobby .launch-top > :not(h1):not(.sub):not(.launch-name) { display: none; }
-body.net-lobby .custom { margin-top: 8px; }
 
 /* Phones: the launch screen fills the screen edge to edge instead of floating
    as a card. That is body.touch (coarse pointer or ?mobile=1), or a short
    landscape window; the rules are written twice because a selector cannot test
    a media query. Padding keeps everything clear of the notch and the home bar,
-   and nothing scrolls sideways; the gear is in the top right corner. */
+   and nothing scrolls sideways; the gear is in the top right corner. In
+   landscape the title and your name stay put on the left and the view scrolls
+   on the right; in portrait it is one column, and the tiles stack. */
 body.touch #setup.screen { place-items: stretch; background: rgba(8, 11, 16, .86); backdrop-filter: none; }
 body.touch #setup .card.wide { box-sizing: border-box; width: 100%; height: 100%; min-width: 0; max-height: none; border: 0; border-radius: 0; box-shadow: none;
   background: transparent; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
@@ -696,11 +739,16 @@ body.touch #setup .player-row { grid-template-columns: 18px minmax(0, 1fr) 132px
 #setup .player-row > * { min-width: 0; }
 #setup .player-row :is(input, select) { width: 100%; box-sizing: border-box; }
 body.touch #setup #net-rooms { max-height: none; }
+@media (max-width: 520px) {
+  .launch-modes { grid-template-columns: 1fr; }
+  #setup .launch-mode { min-height: 54px; }
+}
 @media (orientation: landscape) and (min-width: 560px) {
   body.touch #setup .card.wide { display: grid; grid-template-columns: minmax(200px, 34%) 1fr; column-gap: 28px; align-content: start; }
   body.touch #setup .launch-top { grid-column: 1; grid-row: 1 / span 3; position: sticky; top: 0; align-self: start; }
-  body.touch #setup .launch-tabs, body.touch #setup #online, body.touch #setup .custom { grid-column: 2; }
-  body.touch #setup .launch-tabs { margin-right: 40px; }
+  body.touch #setup :is(#launch-home, #online, .custom) { grid-column: 2; margin-top: 0; }
+  /* Clear of the gear in the top right corner. */
+  body.touch #setup :is(#launch-home, #online, .custom) { margin-right: 44px; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   #setup.screen { place-items: stretch; background: rgba(8, 11, 16, .86); backdrop-filter: none; }
@@ -710,9 +758,12 @@ body.touch #setup #net-rooms { max-height: none; }
     display: grid; grid-template-columns: minmax(200px, 34%) 1fr; column-gap: 28px; align-content: start; }
   #setup h1 { font-size: 34px; }
   #setup .launch-top { grid-column: 1; grid-row: 1 / span 3; position: sticky; top: 0; align-self: start; }
-  #setup .launch-tabs, #setup #online, #setup .custom { grid-column: 2; }
+  #setup :is(#launch-home, #online, .custom) { grid-column: 2; margin-top: 0; }
   #setup button { min-height: 44px; }
   #setup #net-rooms { max-height: none; }
+  #setup :is(#launch-home, #online, .custom) { margin-right: 44px; }
+  /* The gear goes to the top right corner here too, as on a phone, clear of Start. */
+  body:has(#setup:not(.hidden)) #settings-btn { bottom: auto; top: calc(8px + env(safe-area-inset-top)); right: calc(8px + env(safe-area-inset-right)); }
 }
 
 /* The side view of the planned shot (src/render/sidepanel.js): a canvas, top centre, clear of the cards either side. */

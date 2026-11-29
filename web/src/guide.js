@@ -157,7 +157,7 @@ export const BUILDER_ROWS = [
   { name: 'Firing', text: 'Together (volley) or Take turns. Online is always together.' },
   { name: 'Fog of war', text: 'You only see what is near your tank, or what a Scout Missile lights up.' },
   { name: 'Weapons', text: 'Untick a weapon and nobody has it: not in the armory, the starting kit, a perk’s hand-out or the CPUs’ hands. The Shell is always on.' },
-  { name: 'Perks', text: 'Untick a perk and the skill tree leaves that rank out. Mods come only from their branches: with **Orbital Mechanic** or **Sat Recon** off, nobody gets that mod. With every perk off there is no skill tree.' },
+  { name: 'Skills', text: 'Untick a perk and the skill tree leaves that rank out. Mods come only from their branches: with **Orbital Mechanic** or **Sat Recon** off, nobody gets that mod. With every perk off there is no skill tree.' },
   { name: 'Round modifiers', text: 'One is rolled each round, never the same twice running. Untick the ones you do not want; with all off, every round is plain. With the wind on Calm, Gale and Dead calm sit out.' },
 ];
 
@@ -247,7 +247,7 @@ export function guideTabs({ weapons, items, mods, perks, modifiers, pay } = {}) 
   const fams = familyRows(mods);
   tabs.push({ id: 'mods', title: 'Mods and perks', blocks: [
     { h: 'Mods' },
-    { p: 'Equipment you put up on the field, not a weapon. You gain mods in the **skill tree** between rounds: each mod is a branch, rank 1 gives it and ranks 2 and 3 raise its level. A tank holds two mods at most. Untick a mod’s ranks under **Custom match** > Perks and nobody has it.' },
+    { p: 'Equipment you put up on the field, not a weapon. You gain mods in the **skill tree** between rounds: each mod is a branch, rank 1 gives it and ranks 2 and 3 raise its level. A tank holds two mods at most. Untick a mod’s ranks under **Custom match** > Skills and nobody has it.' },
     { p: '**Deploying a mod uses your turn** (no shot). It then stays up across rounds until it is shot down or wears out (a decoy lasts only the round); a new one is ready on your next turn, and putting it up takes that turn. Its health and turns left show on your player card.' },
     modList.length ? { rows: modList } : { p: 'No mods in this build.' },
     { h: 'Rock, paper, scissors' },
@@ -272,12 +272,12 @@ export function guideTabs({ weapons, items, mods, perks, modifiers, pay } = {}) 
   ];
   const modifierList = modifierRows(modifiers);
   tabs.push({ id: 'match', title: 'Match builder', blocks: [
-    { p: '**Play** starts you against two Normal CPUs with everything on. **Custom match**, a tab under it on the launch screen, builds your own; online the host builds it and it applies on every screen.' },
+    { p: '**Quick match** starts you against two Normal CPUs with everything on. **Custom match**, beside it on the menu, builds your own; online the host builds it and it applies on every screen.' },
     { rows: BUILDER_ROWS },
     { h: 'Round modifiers' },
     modifierList.length ? { rows: modifierList } : { p: 'No round modifiers in this build.' },
      { h: 'The run' },
-    { p: '**Run**, under Play, is a short campaign on your own: a map of stops from left to right (top to bottom on a phone held upright), ending at the **Bulwark**. Tap a lit stop to see its world, foes and reward, then **Go**. Your money, ammo, ranks and unspent skill points carry from fight to fight; health is whole again for each one. A fight won gives a skill point (spend it under **Skills**, on the map). A fight lost costs one of two spare hulls; with none left the run is over. The run is saved as you go: **Continue run** picks it up.' },
+    { p: '**Start a run**, first on the menu, is a short campaign on your own: a map of stops from left to right (top to bottom on a phone held upright), ending at the **Bulwark**. Tap a lit stop to see its world, foes and reward, then **Go**. Your money, ammo, ranks and unspent skill points carry from fight to fight; health is whole again for each one. A fight won gives a skill point (spend it under **Skills**, on the map). A fight lost costs one of two spare hulls; with none left the run is over. The run is saved as you go: **Continue run** picks it up.' },
     { rows: RUN_ROWS },
   ] });
 
