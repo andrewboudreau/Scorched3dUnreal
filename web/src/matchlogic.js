@@ -50,7 +50,8 @@ export const passText = (p, touch) => `Everyone else, look away: ${p.name}'s kit
 
 // The skill tree card's lines, for `n` points left.
 export const draftDoing = (n) => (n > 1 ? `${n} skill points to spend` : n ? '1 skill point to spend' : 'all points spent');
-export const draftSkipText = (n) => (n ? `Save ${n > 1 ? 'them' : 'it'} · go to the armory` : 'Go to the armory');
+// The way on to the armory says what happens to points not spent: they wait for the next skills card.
+export const draftSkipText = (n) => (n ? `Keep ${n} point${n > 1 ? 's' : ''} for later · Armory` : 'Go to the armory');
 
 // The armory's Done button: pass to the next human here, wait for the room
 // online, or start the next round.

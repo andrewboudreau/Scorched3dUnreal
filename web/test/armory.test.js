@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../src/core/game.js';
-import { stepperHtml, earnedLine, resultsHtml, skillTreeHtml, rankNames, rankText, kitHtml, armoryHtml, weaponStats, kitWords } from '../src/armory.js';
+import { stepperHtml, earnedLine, resultsHtml, skillTreeHtml, rankNames, rankText, kitHtml, armoryHtml, weaponStats, kitWords, unspentText } from '../src/armory.js';
 import { WEAPON_BY_ID } from '../src/core/weapons.js';
 import { PERK_BY_ID } from '../src/core/perks.js';
 
@@ -77,6 +77,12 @@ test('the kit strip lists ammo, mods with their levels and perks', () => {
   assert.match(h, /Orbiter L1/);
   assert.match(h, /\+30 armor/);
   assert.match(h, /class="perk"/);
+  assert.doesNotMatch(h, /skill point/, 'no points, no pill');
+  a.points = 1;
+  assert.match(kitHtml(g, a), />1 unspent skill point</);
+  a.points = 2;
+  assert.match(kitHtml(g, a), />2 unspent skill points</);
+  assert.equal(unspentText(3), '3 unspent skill points');
 });
 
 test('the armory: Standard open, Advanced locked until its round, gear, and upgrades only for owned mods', () => {

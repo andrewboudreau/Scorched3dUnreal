@@ -57,8 +57,8 @@ test('skills and armory lines', () => {
   assert.equal(draftDoing(3), '3 skill points to spend');
   assert.equal(draftDoing(1), '1 skill point to spend');
   assert.equal(draftDoing(0), 'all points spent');
-  assert.equal(draftSkipText(2), 'Save them · go to the armory');
-  assert.equal(draftSkipText(1), 'Save it · go to the armory');
+  assert.equal(draftSkipText(2), 'Keep 2 points for later · Armory');
+  assert.equal(draftSkipText(1), 'Keep 1 point for later · Armory');
   assert.equal(draftSkipText(0), 'Go to the armory');
   assert.equal(shopDoneText(tank(1, 'Bo'), false, 1), 'Done · pass to Bo');
   assert.equal(shopDoneText(null, true, 1), 'Done · ready for the next round');

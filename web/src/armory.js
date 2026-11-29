@@ -139,6 +139,9 @@ export function skillTabsHtml(game, p, tab) {
 
 // ---------------------------------------------------------------- your kit
 
+// The kit's pill for skill points not spent: they keep for the next skills card.
+export const unspentText = (n) => `${n} unspent skill point${n > 1 ? 's' : ''}`;
+
 // Everything `p` holds, short: ammo, gear for next round, mods with levels, perk tags.
 export function kitHtml(game, p) {
   const chips = [];
@@ -166,7 +169,7 @@ export function kitHtml(game, p) {
     const n = (p.perks || []).filter((x) => x === id).length;
     return k ? `<span class="perk" title="${esc(k.name)}: ${esc(k.desc)}">${k.tag}${n > 1 ? `×${n}` : ''}</span>` : '';
   });
-  const points = p.points > 0 ? `<span class="ar-chip pts">${p.points} skill point${p.points > 1 ? 's' : ''}</span>` : '';
+  const points = p.points > 0 ? `<span class="ar-chip pts" title="Kept for your next skills card">${unspentText(p.points)}</span>` : '';
   return `<div class="ar-kit-row"><label>Your kit</label>${chips.join('')}${mods.join('')}${variants.join('')}${perks.join('')}${points}</div>`;
 }
 
