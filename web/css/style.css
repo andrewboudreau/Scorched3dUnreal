@@ -328,6 +328,7 @@ body.touch .wb-item { padding: 8px 12px; font-size: 14px; min-height: 40px; just
 body.touch .wb-key { display: none; }
 body.touch #chat-log { bottom: auto; top: 120px; }
 body.touch button { min-height: 40px; }
+body.touch :is(#handoff-go, #ro-continue, #draft-skip, #shop-done) { min-height: 44px; }
 @media (max-height: 520px) {
   body.touch #hud-left { transform: scale(.55); }   /* clears the drive cross on a 375 px tall phone */
   body.touch #pc-note:empty { min-height: 0; }
@@ -414,12 +415,12 @@ body.touch #leave-chip { right: calc(8px + env(safe-area-inset-right)); bottom: 
 .st-pin { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-left: auto; }
 .st-pin:empty { display: none; }
 .st-pin .st-act-wrap + .st-act-wrap { margin: 0; }
-.st-pin .st-action { width: auto; margin: 0; padding: 6px 12px; min-height: 36px !important; align-items: center;
+.st-pin .st-action { width: auto; margin: 0; padding: 6px 14px; min-height: 44px !important; align-items: center;
   font-size: 13px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .16); color: var(--text); }
 .st-pin .st-action b { font-weight: 600; }
 .st-pin .st-action small { display: none; }
 .st-tabs { display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid rgba(255, 255, 255, .12); }
-.st-tab { flex: 1; min-height: 40px; padding: 8px 6px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none;
+.st-tab { flex: 1; min-height: 44px; padding: 8px 6px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none;
   color: var(--muted); font-weight: 700; }
 .st-tab[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
 /* Every tab sits in the same grid cell, the hidden ones invisible but still
@@ -428,15 +429,19 @@ body.touch #leave-chip { right: calc(8px + env(safe-area-inset-right)); bottom: 
 .st-list > .st-group { grid-area: 1 / 1; }
 .st-group[hidden] { display: block; visibility: hidden; }
 .st-head h2 { margin: 0; font-size: 18px; letter-spacing: .02em; }
-.st-x { min-height: 0 !important; padding: 4px 10px; }
+/* One close button for the overlays (Settings, Guide, Suggest: suggest.css has its own copy, as it also
+   loads on catalog.html): a 44 px square, top right. Escape and a tap on the backdrop close them too. */
+.x-close { flex: none; width: 44px; height: 44px; min-width: 44px; min-height: 44px !important; padding: 0; font-size: 18px; line-height: 1;
+  display: inline-grid; place-items: center; }
 .st-list { display: grid; }
 .st-note { margin: 0 0 10px; font-size: 12px; line-height: 1.45; color: var(--muted); }
-.st-level, .st-choice { display: grid; grid-template-columns: 62px 1fr 40px 46px; align-items: center; gap: 12px; padding: 5px 0; }
+.st-level, .st-choice { display: grid; grid-template-columns: 62px 1fr 40px 48px; align-items: center; gap: 12px; padding: 2px 0; }
 .st-choice { grid-template-columns: auto 1fr; }
 .st-level label, .st-choice label { font-weight: 600; white-space: nowrap; }
-.st-level input { width: 100%; margin: 0; padding: 0; border: 0; background: none; accent-color: var(--accent); }
+.st-level input { width: 100%; height: 44px; margin: 0; padding: 0; border: 0; background: none; accent-color: var(--accent); cursor: pointer; }   /* a 44 px tall hit area round the track */
+.st-choice select { min-height: 44px; }
 .st-level output { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
-.st-mute { min-height: 0 !important; padding: 5px 0; font-size: 12px; font-weight: 700; }
+.st-mute { min-height: 44px !important; padding: 5px 0; font-size: 12px; font-weight: 700; }
 .st-level.muted .st-mute { background: rgba(232, 85, 63, .2); border-color: rgba(232, 85, 63, .8); color: #ffb3a8; }
 .st-level.muted :is(input, output) { opacity: .35; }
 .st-action { width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 11px 14px; text-align: left; }
@@ -452,7 +457,7 @@ body.touch #leave-chip { right: calc(8px + env(safe-area-inset-right)); bottom: 
 .st-ask-row button { flex: 1; min-height: 44px; font-weight: 700; }
 .st-ask .st-yes { background: #b8402e; border-color: #e8553f; color: #fff; }
 .st-action small { color: var(--muted); font-weight: 400; font-size: 12px; }
-.st-toggle { display: grid; grid-template-columns: 1fr 56px; align-items: center; gap: 12px; padding: 6px 0; }
+.st-toggle { display: grid; grid-template-columns: 1fr 56px; align-items: center; gap: 12px; padding: 3px 0; }
 .st-toggle span { display: flex; flex-direction: column; gap: 2px; }
 .st-toggle small { color: var(--muted); font-size: 12px; }
 .st-toggle .st-mute[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }

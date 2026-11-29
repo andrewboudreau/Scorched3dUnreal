@@ -70,7 +70,7 @@ export function openSuggest({ area = 'other', context = {}, base = new URL('api/
   el.id = 'suggest';
   el.innerHTML = `
     <div class="card" role="dialog" aria-label="Suggest something">
-      <div class="sg-head"><h2>Suggest something</h2><button class="sg-x" title="Close">&#x2715;</button></div>
+      <div class="sg-head"><h2>Suggest something</h2><button class="sg-x x-close" title="Close" aria-label="Close">&#x2715;</button></div>
       <p class="sg-note">An idea, a bug, something that felt off. It goes straight to the developer.</p>
       <div class="sg-areas" role="radiogroup" aria-label="About"></div>
       <textarea maxlength="${TEXT_MAX}" rows="5" placeholder="What would you change?"></textarea>
@@ -93,13 +93,16 @@ export function openSuggest({ area = 'other', context = {}, base = new URL('api/
   }
   const mark = () => { for (const b of areas.children) b.setAttribute('aria-checked', String(b.dataset.id === pick)); };
   const keep = () => saveDraft(text.value.trim() ? { text: text.value, area: pick } : null);
-  const close = () => { el.remove(); if (box === el) box = null; };
+  // Escape closes it wherever the focus is (as Settings and the Guide do), not only from inside the box.
+  const onKey = (e) => { if (e.key === 'Escape' && box === el) { e.stopImmediatePropagation(); close(); } };
+  const close = () => { el.remove(); removeEventListener('keydown', onKey, true); if (box === el) box = null; };
+  addEventListener('keydown', onKey, true);
   mark();
   text.addEventListener('input', () => { msg.textContent = ''; keep(); });
   el.querySelector('.sg-x').addEventListener('click', close);
   el.addEventListener('click', (e) => { if (e.target === el) close(); });
   // Typing here is not steering the tank, and Escape closes this, not Settings.
-  for (const t of ['keydown', 'keyup']) el.addEventListener(t, (e) => { e.stopPropagation(); if (t === 'keydown' && e.key === 'Escape') close(); });
+  for (const t of ['keydown', 'keyup']) el.addEventListener(t, (e) => e.stopPropagation());
   send.addEventListener('click', async () => {
     const why = checkText(text.value);
     if (why) { msg.textContent = why; text.focus(); return; }
