@@ -223,7 +223,7 @@ if (touch) {
   $('chat-input').placeholder = 'Say something';
 }
 // The player card, the players box, the banner and the steering hint (src/hud.js).
-const hud = new Hud({ game: () => game, touch, peekAt: (p) => rig.peekAt(p) });
+const hud = new Hud({ game: () => game, touch, peekAt: (p) => rig.peekAt(p), leave: () => settings.ask('leave') });
 // The rangefinder card (src/rangecard.js) and the corner view of your tank while shells fly (src/inset.js).
 const rangeCard = new RangeCard({ ranges: events.ranges, believed: (p) => believed(p), peekSpot: (pos) => rig.peekSpot(pos) });
 const inset = new Inset({ renderer, scene, touch });
@@ -269,6 +269,8 @@ if (touch && canFullscreen()) watchPortraitExit({ isFullscreen, leave: () => {
 settings.toggle({ id: 'dials', group: 'look', label: 'Angle dials', hint: 'turret and elevation rings on your tank', get: () => dials.enabled, set: (on) => dials.setEnabled(on) });
 settings.toggle({ id: 'sideview', group: 'look', label: 'Side view', hint: 'the planned shot drawn side on, top centre', get: () => sideView.enabled, set: (on) => sideView.setEnabled(on) });
 settings.add({ id: 'guide', group: 'more', label: 'Guide', hint: 'how to play', run: () => import('./guide.js').then((m) => m.openGuide()) });   // lazy: src/guide.js
+// Leave match, under the tabs while a match is on: asks first (match.js leave; the words: matchlogic.js leaveWords).
+settings.add({ id: 'leave', foot: true, show: () => !!game, label: () => match.leaveWords().label, confirm: () => match.leaveWords(), run: () => match.leave() });
 settings.add({ id: 'catalog', group: 'more', label: 'Catalog', hint: 'all weapons, perks, mods (dev)', run: () => { window.open('catalog.html', '_blank'); } });   // catalog.html + src/catalog.js
 
 

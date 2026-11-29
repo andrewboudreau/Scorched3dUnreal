@@ -19,12 +19,14 @@
 //                             { fuel, jam, dir } (fuel -1: no missile to steer)
 // deps: game() is the live Game (or null), read when a delayed banner fires;
 // touch is the TouchControls (or null); peekAt(p) looks at a tank (a click on
-// its row).
+// its row); leave() asks to leave the match (the Leave chip, shown when nobody
+// plays on this screen: matchlogic.js spectating).
 
 import { WEAPON_BY_ID } from './core/weapons.js';
 import { TANK } from './core/tank.js';
 import { PERK_BY_ID } from './core/perks.js';
 import { kitWords } from './armory.js';
+import { spectating } from './matchlogic.js';
 import { conditionsLabel, edgeLabel } from './builder.js';
 import { setText, setStyle } from './domwrite.js';
 import {
@@ -47,10 +49,19 @@ function setPerks(el, p, long) {
 }
 
 export class Hud {
-  constructor({ game = () => null, touch = null, peekAt = () => {} } = {}) {
+  constructor({ game = () => null, touch = null, peekAt = () => {}, leave = () => {} } = {}) {
     this.game = game;
     this.touch = touch;
     this.peekAt = peekAt;
+    // Every tank a CPU: no controls, so a plain way out.
+    const chip = this.leaveChip = document.createElement('button');
+    chip.id = 'leave-chip';
+    chip.className = 'hidden';
+    chip.textContent = 'Leave';
+    chip.title = 'Leave this match';
+    chip.addEventListener('click', () => leave());
+    $('hud').appendChild(chip);
+    this.spectating = false;
     this.els = null;
     this.sbRows = new Map();      // player id -> the players box row and the bits of it that change
     this.weaponBarKey = '';
@@ -144,6 +155,8 @@ export class Hud {
   update(game) {
     if (!this.els) { this.els = {}; for (const id of HUD_IDS) this.els[id] = $(id); }
     const E = this.els;
+    const watch = spectating(game);
+    if (watch !== this.spectating) { this.spectating = watch; this.leaveChip.classList.toggle('hidden', !watch); }
     const p = game.current || game.players[game.lastShooter ?? 0];
     if (game.current) game.lastShooter = game.current.id;
     if (p) {

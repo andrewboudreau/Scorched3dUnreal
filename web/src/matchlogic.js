@@ -79,6 +79,21 @@ export function statsTable(sorted) {
   }).join('');
 }
 
+// Settings > Leave match: what the question says and what its button does.
+// `run`: a run's fight (back to the run's map; the fight starts over next
+// time, as when the page closes mid-fight); `online`: in a room, where a
+// guest's tank goes to a CPU and the host leaving ends the room for everyone.
+export function leaveWords({ online = false, host = false, run = false } = {}) {
+  if (run) return { label: 'Leave the fight', ask: 'Back to the run map? This fight starts over next time, with the kit you brought to it.', yes: 'Leave the fight', no: 'Stay' };
+  if (online && host) return { label: 'Leave match', ask: 'Leave the room? You are the host, so the match ends for everyone.', yes: 'Leave the room', no: 'Stay' };
+  if (online) return { label: 'Leave match', ask: 'Leave the room? The others see you go, and a CPU takes over your tank.', yes: 'Leave the room', no: 'Stay' };
+  return { label: 'Leave match', ask: 'End this match and go back to the menu?', yes: 'Leave match', no: 'Stay' };
+}
+
+// Nobody plays on this screen (every tank a CPU, or a CPU took this screen's
+// tank online): the HUD shows a Leave chip, since there are no controls.
+export const spectating = (game) => !!game && !game.localHumans.length && game.phase !== 'matchOver';
+
 // A few lines worth reading out at the end.
 export function awards(players) {
   const best = (score, ok) => players.filter(ok).reduce((a, b) => (!a || score(b) > score(a) ? b : a), null);

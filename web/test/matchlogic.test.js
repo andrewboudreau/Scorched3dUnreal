@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   matchOrder, roundOrder, matchTitle, roundTitle, nextStep, continueText, hotseatStep, handoffTitle, handoffDoing, handoffText,
   draftDoing, draftSkipText, shopDoneText, shopOpenNote, boughtNote, standingsTable, statsTable, awards, SHOP_HINT,
+  leaveWords, spectating,
 } from '../src/matchlogic.js';
 
 const stats = (o = {}) => ({ shots: 0, hits: 0, damage: 0, kills: 0, longest: 0, probes: 0, ...o });
@@ -74,4 +75,24 @@ test('awards: the best at each, only when someone earned it', () => {
   assert.match(html, /Most kills: <b style="color:#fff">Bo<\/b>, 1/);
   // Two shots are too few for the sharpshooter.
   assert.doesNotMatch(awards([tank(0, 'Cy', { stats: stats({ shots: 2, hits: 2 }) })]), /Sharpshooter/);
+});
+
+test('leave match: what it asks, offline, in a room and in a run', () => {
+  const off = leaveWords();
+  assert.equal(off.label, 'Leave match');
+  assert.match(off.ask, /menu/);
+  assert.match(leaveWords({ online: true }).ask, /others see you go.*CPU takes over/);
+  assert.match(leaveWords({ online: true, host: true }).ask, /ends for everyone/);
+  const run = leaveWords({ run: true });
+  assert.equal(run.label, 'Leave the fight');
+  assert.match(run.ask, /run map.*starts over/);
+  for (const w of [off, run, leaveWords({ online: true })]) assert.ok(w.yes && w.no);
+});
+
+test('the Leave chip: only while nobody plays on this screen', () => {
+  const me = tank(0, 'You');
+  assert.equal(spectating(null), false);
+  assert.equal(spectating({ localHumans: [me], phase: 'aim' }), false);
+  assert.equal(spectating({ localHumans: [], phase: 'aim' }), true);
+  assert.equal(spectating({ localHumans: [], phase: 'matchOver' }), false, 'the match-over card has its own buttons');
 });

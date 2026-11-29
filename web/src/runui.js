@@ -492,6 +492,18 @@ export class RunUI {
     return true;
   }
 
+  // Settings > Leave match during a run's fight (match.js leave): back to the
+  // map. The state still says the fight was started (startFight), so it counts
+  // as a fight cut off, as when the page closes mid-fight: it starts over from
+  // the first shot, with the kit brought to it. Returns whether it was one.
+  leaveFight() {
+    if (!this.fighting) return false;
+    this.fighting = false;
+    this.toMenu();
+    this.open('map');
+    return true;
+  }
+
   // ---------------------------------------------------------------- skills, cache, depot
 
   // The kit game behind the Skills and Depot views, made afresh from the state.

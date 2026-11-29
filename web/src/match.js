@@ -15,7 +15,7 @@ import { stepperHtml, resultsHtml, skillTreeHtml, skillTabs, skillTabsHtml, kitH
 import { whose } from './hudlogic.js';
 import {
   matchOrder, roundOrder, matchTitle, roundTitle, continueText, hotseatStep, handoffTitle, handoffDoing, handoffText,
-  draftDoing, draftSkipText, shopDoneText, shopOpenNote, boughtNote, standingsTable, statsTable, awards,
+  draftDoing, draftSkipText, shopDoneText, shopOpenNote, boughtNote, standingsTable, statsTable, awards, leaveWords,
 } from './matchlogic.js';
 
 // The match on screen, from its start to the menu: one Match for the page,
@@ -26,7 +26,8 @@ import {
 //                   room's start message, a run's fight (runui.js)
 //   dispose()       take the match's meshes and marks out of the scene
 //   toMenu()        out of the match (and any room) and back to the menu's field
-//   again()         the match-over card's button: the menu and the setup card
+//   again()         the match-over card's Menu: the menu and the setup card
+//   leave()         Settings > Leave match: a run's fight back to its map, else again()
 //
 // Between the rounds it runs the cards, in order: round over (2.2 s after the
 // round ends, from events.js), then each human of this screen in turn (the
@@ -167,6 +168,24 @@ export class Match {
     this.toMenu();
     $('setup').classList.remove('hidden');
     this.d.setup.render();
+  }
+
+  // Settings > Leave match (and the HUD's Leave chip when nobody plays here):
+  // a run's fight goes back to the run's map, anything else (a room too: the
+  // others see this screen go) to the setup card.
+  leave() {
+    if (!this.game) return;
+    for (const id of ['roundover', 'draft', 'shop', 'matchover']) $(id).classList.add('hidden');
+    this.shopQueue = [];
+    this.shopPid = null;
+    if (this.d.run.leaveFight?.()) return;
+    this.again();
+  }
+
+  // What Leave match asks first (matchlogic.js leaveWords).
+  leaveWords() {
+    const session = this.d.online.session;
+    return leaveWords({ online: !!session, host: !!session?.isHost, run: !!this.d.run.fighting });
   }
 
   // main.js keeps its own `game` in step (deps.onGame).
